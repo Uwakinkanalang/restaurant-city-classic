@@ -34,6 +34,9 @@
 .friend-add{display:flex;gap:8px;margin:12px 0}
 .friend-add input{min-width:0;flex:1;padding:10px;border:1px solid #ddcdb7;border-radius:9px;background:#fffdf8;font:inherit}
 .friend-add button{white-space:nowrap}
+.presence{display:block;margin:3px 0 5px;font-size:10px;font-weight:700;color:#9a8a77}
+.presence.online{color:#438b64}
+.presence.offline{color:#9a8a77}
 .friend-card{padding:10px 0;border-bottom:1px solid #eee5d8;font-size:12px}
 .friend-card strong{display:block;margin-bottom:4px}
 .friend-card span{color:#8c765e}
