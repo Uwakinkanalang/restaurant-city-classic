@@ -599,9 +599,10 @@ save=function(){
   if(cloudPlayer&&!cloudConflict){cloudDirty=true;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
 };
 async function loadCloudSave(){
-  const data=await api("/api/save");cloudVersion=data.version;cloudConflict=false;cloudRetryCount=0;
-  if(!data.save){accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return;}
+  const data=await api("/api/save");cloudVersion=data.version;
+  if(!data.save){cloudConflict=false;cloudRetryCount=0;accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return;}
   if(!confirm("Load your cloud restaurant? This replaces the current browser save."))return;
+  cloudConflict=false;cloudRetryCount=0;
   const imported=data.save;
   state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},prices:{...fresh().prices,...(imported.prices||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],reviews:Array.isArray(imported.reviews)?imported.reviews:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false,moveMode:false};
   if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
