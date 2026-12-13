@@ -519,3 +519,69 @@ renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor()
 document.querySelector("#expand-restaurant")?.addEventListener("click",expandRestaurant);
 requestAnimationFrame(gameLoop);
 addEventListener("beforeunload",save);
+
+
+// Cloud account and cross-device save support.
+let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false;
+const accountStatus=document.querySelector("#account-status");
+function accountMessage(message){if(accountStatus)accountStatus.textContent=message;}
+async function api(path,options={}) {
+  const response=await fetch(path,{...options,headers:{"content-type":"application/json",...(options.headers||{})},credentials:"same-origin"});
+  const data=await response.json().catch(()=>({error:"Unexpected server response."}));
+  if(!response.ok)throw new Error(data.error||"Request failed.");
+  return data;
+}
+function showAccount(){
+  const form=document.querySelector("#account-form"),signed=document.querySelector("#account-signed-in");
+  if(form)form.hidden=!!cloudPlayer;if(signed)signed.hidden=!cloudPlayer;
+  const name=document.querySelector("#account-player");if(name&&cloudPlayer)name.textContent="Signed in as "+cloudPlayer.username;
+  if(cloudPlayer)accountMessage("Cloud save is connected. Your progress syncs automatically.");
+}
+async function cloudSave(){
+  if(!cloudPlayer||cloudBusy)return;
+  cloudBusy=true;
+  try{await api("/api/save",{method:"PUT",body:JSON.stringify({save:{...state,guests:[]}})});accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());}
+  catch(error){accountMessage("Cloud save paused: "+error.message);}
+  finally{cloudBusy=false;}
+}
+const localSave=save;
+save=function(){
+  localSave();
+  if(cloudPlayer){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
+};
+async function loadCloudSave(){
+  const data=await api("/api/save");
+  if(!data.save){accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return;}
+  if(!confirm("Load your cloud restaurant? This replaces the current browser save."))return;
+  const imported=data.save;
+  state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},prices:{...fresh().prices,...(imported.prices||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],reviews:Array.isArray(imported.reviews)?imported.reviews:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false,moveMode:false};
+  if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
+  updateFloorGeometry();movingFurnitureIndex=-1;renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();localSave();accountMessage("Cloud restaurant loaded successfully.");
+}
+async function accountAction(mode){
+  const email=document.querySelector("#account-email")?.value||"",password=document.querySelector("#account-password")?.value||"",username=document.querySelector("#account-username")?.value||"";
+  try{
+    accountMessage(mode==="login"?"Signing in…":"Creating your account…");
+    const data=await api("/api/"+(mode==="login"?"login":"register"),{method:"POST",body:JSON.stringify({email,password,username})});
+    cloudPlayer=data.player;showAccount();
+    const remote=await api("/api/save");
+    if(remote.save){if(confirm("A cloud restaurant already exists. Load it now?"))await loadCloudSave();else await cloudSave();}
+    else await cloudSave();
+    refreshLeaderboard();
+  }catch(error){accountMessage(error.message);}
+}
+document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
+document.querySelector("#account-register")?.addEventListener("click",()=>accountAction("register"));
+document.querySelector("#cloud-load")?.addEventListener("click",()=>loadCloudSave().catch(e=>accountMessage(e.message)));
+document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");}catch(e){accountMessage(e.message);}});
+async function refreshLeaderboard(){
+  const target=document.querySelector("#leaderboard");if(!target)return;
+  try{const data=await api("/api/leaderboard");target.innerHTML=data.players.length?data.players.map((p,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+escapeHtml(p.username)+'</b><span>Lv. '+Number(p.level)+' · '+escapeHtml(p.restaurant_name)+'</span><small>'+Number(p.reputation).toLocaleString()+' reputation</small></div>').join(""):'<p class="muted">No restaurants ranked yet. Be the first!</p>';}
+  catch{target.textContent="Leaderboard is temporarily unavailable.";}
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+(async()=>{
+  try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
+  catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
+  refreshLeaderboard();
+})();
