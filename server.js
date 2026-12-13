@@ -123,7 +123,7 @@ async function route(req,res,url) {
       const values=[player.id,String(save.name||"My Restaurant").slice(0,40),level,coins,reputation,JSON.stringify(save),expected];
       let updated=await pool.query("UPDATE rc_saves SET restaurant_name=$2,level=$3,coins=$4,reputation=$5,save_data=$6::jsonb,updated_at=now(),version=version+1 WHERE player_id=$1 AND version=$7 RETURNING version",values);
       if(!updated.rows.length && expected===1){
-        updated=await pool.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data,version,updated_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,2,now()) ON CONFLICT(player_id) DO NOTHING RETURNING version",values);
+        updated=await pool.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data,version,updated_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,2,now()) ON CONFLICT(player_id) DO NOTHING RETURNING version",values.slice(0,6));
       }
       if(!updated.rows.length)return json(res,409,{error:"Your cloud save changed on another device. Load the latest cloud save before continuing to sync."});
       return json(res,200,{ok:true,version:updated.rows[0].version,savedAt:new Date().toISOString()});
