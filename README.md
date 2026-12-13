@@ -55,4 +55,4 @@ npm test
 
 ## Still in development
 
-This is an actively developed original game and is not feature-complete or at parity with the original Restaurant City. Remaining work includes a richer playable friend-visit scene, gifting/trading, live multiplayer interactions, more quests and events, more original character/furniture animations, accessibility/mobile polish, and full browser/device QA.
+This is an actively developed original game and is not feature-complete or at parity with the original Restaurant City. Automated PostgreSQL and Playwright gameplay checks are in place; remaining work includes a richer playable friend-visit scene, expanded gifting/trading, live multiplayer interactions, more quests and events, more original character/furniture animations, accessibility/mobile polish, manual cross-device QA and gameplay balancing.
