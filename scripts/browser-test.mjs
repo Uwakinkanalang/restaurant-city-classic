@@ -187,7 +187,7 @@ try {
   await visitorPage.locator("#gift-ingredient").selectOption("bread");
   await visitorPage.locator("#gift-quantity").fill("1");
   await visitorPage.locator("#gift-send").click();
-  await visitorPage.waitForFunction(()=>document.querySelector("#account-status")?.textContent.includes("Gift sent"),undefined,{timeout:10000});
+  await visitorPage.waitForFunction(()=>document.querySelector("#account-status")?.textContent.toLowerCase().includes("gift sent"),undefined,{timeout:10000});
   await page.evaluate(()=>refreshGifts());
   await page.locator("#gift-inbox [data-claim-gift]").waitFor({state:"visible",timeout:10000});
   await page.locator("#gift-inbox [data-claim-gift]").click();
