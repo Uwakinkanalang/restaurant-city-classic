@@ -137,6 +137,13 @@ try {
   assert.ok(await page.locator('#menu [data-recipe="tropicalbowl"]').evaluate(node=>node.classList.contains("locked")),"the tropical fruit bowl should remain locked before level ten");
   await page.evaluate(()=>{state.level=10;renderMenu();});
   assert.ok(await page.locator('#menu [data-recipe="tropicalbowl"]').evaluate(node=>!node.classList.contains("locked")),"level ten should unlock the tropical fruit bowl");
+  const herbStationBefore=await page.evaluate(()=>hasStation(recipes.find(recipe=>recipe.id==="herbchicken")));
+  assert.equal(herbStationBefore,false,"herb-roasted chicken should require an oven station");
+  await page.evaluate(()=>{state.things.push(["oven",8,0]);save();drawFloor();});
+  const herbReady=await page.evaluate(()=>({station:hasStation(recipes.find(recipe=>recipe.id==="herbchicken")),stock:canCook(recipes.find(recipe=>recipe.id==="herbchicken"))}));
+  assert.deepEqual(herbReady,{station:true,stock:true},"placing an oven with stocked ingredients should make the late-game dish cookable");
+  await page.locator('#menu [data-recipe="herbchicken"]').click();
+  assert.ok(await page.evaluate(()=>state.menu.includes("herbchicken")),"the unlocked herb-roasted chicken should be selectable on the menu");
   await page.locator('#menu [data-price-up="herbchicken"]').click();
   const lateGamePrice=await page.evaluate(()=>state.prices.herbchicken);
   assert.equal(lateGamePrice,215,"late-game recipes should support individual menu pricing");
