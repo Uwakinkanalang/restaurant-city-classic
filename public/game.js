@@ -553,7 +553,7 @@ addEventListener("beforeunload",save);
 
 
 // Cloud account and cross-device save support.
-let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudVersion=null;
+let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudDirty=false, cloudVersion=null;
 const accountStatus=document.querySelector("#account-status");
 function accountMessage(message){if(accountStatus)accountStatus.textContent=message;}
 async function api(path,options={}) {
@@ -569,16 +569,26 @@ function showAccount(){
   if(cloudPlayer)accountMessage("Cloud save is connected. Your progress syncs automatically.");
 }
 async function cloudSave(){
-  if(!cloudPlayer||cloudBusy)return;
-  cloudBusy=true;
-  try{const data=await api("/api/save",{method:"PUT",body:JSON.stringify({save:{...state,guests:[]},version:cloudVersion})});cloudVersion=data.version;accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());}
-  catch(error){accountMessage("Cloud save paused: "+error.message);}
-  finally{cloudBusy=false;}
+  if(!cloudPlayer)return;
+  if(cloudBusy){cloudDirty=true;return;}
+  cloudBusy=true;cloudDirty=false;
+  const snapshot=JSON.stringify({...state,guests:[]});
+  try{
+    const data=await api("/api/save",{method:"PUT",body:JSON.stringify({save:JSON.parse(snapshot),version:cloudVersion})});
+    cloudVersion=data.version;accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());
+  }catch(error){
+    if(error.message.includes("another device"))cloudDirty=false;
+    else cloudDirty=true;
+    accountMessage("Cloud save paused: "+error.message);
+  }finally{
+    cloudBusy=false;
+    if(cloudDirty&&cloudPlayer){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
+  }
 }
 const localSave=save;
 save=function(){
   localSave();
-  if(cloudPlayer){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
+  if(cloudPlayer){cloudDirty=true;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
 };
 async function loadCloudSave(){
   const data=await api("/api/save");cloudVersion=data.version;
