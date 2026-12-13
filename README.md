@@ -18,7 +18,7 @@ Open http://localhost:8080. The app can still be played without a database using
 - Build an isometric restaurant with tables, chairs, kitchen stations and decorations.
 - Place, move and sell furniture; moving highlights the selected item and selling returns half the purchase price.
 - Seat guests, route them around furniture, take orders, prepare meals and collect payment.
-- Manage nine recipes, including espresso and strawberry waffles, ingredient stock and the stations required to cook each dish. A rotating daily featured dish attracts more orders and pays a bonus.
+- Manage eleven recipes, including espresso, strawberry waffles, herb-roasted chicken and tropical fruit bowls, ingredient stock and the stations required to cook each dish. A rotating daily featured dish attracts more orders and pays a bonus.
 - Set individual dish prices, view estimated margins, and balance order revenue against guest happiness.
 - Unlock the oven, fryer, blender and espresso machine as the restaurant levels up.
 - Welcome regulars, food critics, VIPs, family groups and celebrity guests, each with different patience and tip behavior. Guest traffic scales with restaurant progress.
