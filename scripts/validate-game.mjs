@@ -63,6 +63,9 @@ if (!server.includes("function authLimited(") || !server.includes("if(authLimite
 if (!server.includes("LEAST($1::bigint,$2::bigint)") || !server.includes("GREATEST($1::bigint,$2::bigint)")) {
   throw new Error("Friendship ID comparisons must use explicit bigint casts.");
 }
+if (!server.includes("jsonb_build_object($2::text,COALESCE((save_data->'inventory'->>($2::text))::int,0)+$3::int)")) {
+  throw new Error("Gift claims must explicitly type inventory JSONB parameters.");
+}
 if (!server.includes("occupied.add(thing[1]+\",\"+thing[2])")) {
   throw new Error("Cloud saves must reject duplicate furniture tiles.");
 }
