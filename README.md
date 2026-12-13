@@ -52,6 +52,18 @@ Open http://localhost:8080. The app can still be played without a database using
 - Barracks-Bot read-only commands use `DISCORD_BOT_API_SECRET`; set the same long random secret in the game service and bot service, plus `GAME_API_URL` on the bot.
 - OAuth links a Discord identity to one restaurant account. It does not grant access to a user's private Discord Friends list; supported community discovery is based on linked members of the configured Barracks server.
 
+### Required Railway environment variables
+
+Set these on the `restaurant-city-classic` service (never commit the secret values):
+
+- `DISCORD_CLIENT_ID` — Discord OAuth2 application client ID.
+- `DISCORD_CLIENT_SECRET` — Discord OAuth2 client secret.
+- `DISCORD_REDIRECT_URI=https://restaurant-city-classic-production.up.railway.app/api/discord/callback` — add this exact URL under the application's OAuth2 Redirects.
+- `DISCORD_BOT_TOKEN` — Barracks-Bot token; enable the Server Members intent in the Discord Developer Portal.
+- `DISCORD_GUILD_ID` — Barracks server ID used for linked-member discovery.
+- `DISCORD_BOT_API_SECRET` — long random shared secret; set the same value as `GAME_API_SECRET` on Barracks-Bot.
+- `DISCORD_GAME_WEBHOOK_URL` — optional Discord channel webhook for restaurant level-up notices.
+
 ## Validation
 
 GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection, then starts an isolated PostgreSQL service to exercise registration, cloud-save conflicts, friend requests, guestbooks, restaurant visits, one-time gift claims and the leaderboard. A Playwright browser run also checks visible keyboard focus, reduced-motion controls, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and the team-builder quest, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cross-device cloud restore, leaderboard ranking, 390px mobile and 768px tablet viewport overflow checks, friend requests with live online presence, walking around a friend's restaurant with keyboard/touch controls and a mobile overflow check, guestbook posts, ingredient gifting/claiming, recent visitor activity and return navigation.
