@@ -120,6 +120,10 @@ try {
   await page.locator("#expand-restaurant").click();
   const expansion=await page.evaluate(()=>({expanded:state.expanded,cols:COLS,rows:ROWS,coins:state.coins}));
   assert.deepEqual(expansion,{expanded:true,cols:16,rows:10,coins:2000},"level-five expansion should unlock the larger floor and deduct its cost");
+  await page.evaluate(()=>renderQuests());
+  await page.locator('#quests [data-quest="grand-opening"]').click();
+  const questReward=await page.evaluate(()=>({claimed:state.questsClaimed.includes("grand-opening"),coins:state.coins,rep:state.rep}));
+  assert.deepEqual(questReward,{claimed:true,coins:3500,rep:105},"completing the expansion quest should award coins and reputation");
 
   await page.locator("#pause").click();
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("rc-save")||"{}"));
@@ -204,7 +208,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests, walkable restaurant visits, guestbook posts and ingredient gifts.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests, walkable restaurant visits, guestbook posts and ingredient gifts.");
 } catch (error) {
   console.error(error);
   console.error(output);
