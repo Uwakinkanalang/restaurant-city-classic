@@ -36,7 +36,7 @@ try {
   await page.goto(base, { waitUntil: "networkidle" });
   assert.equal(await page.title(), "Restaurant City Classic");
   assert.equal(await page.locator("#name").textContent(), "The Cozy Spoon");
-  assert.equal(await page.locator("#coins").textContent(), "1250");
+  assert.equal(await page.locator("#coins").textContent(), "1,250");
   await page.locator("#floor").waitFor({ state: "visible" });
 
   await page.locator("#pause").click();
