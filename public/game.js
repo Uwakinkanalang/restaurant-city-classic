@@ -553,7 +553,7 @@ addEventListener("beforeunload",save);
 
 
 // Cloud account and cross-device save support.
-let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudDirty=false, cloudVersion=null;
+let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudDirty=false, cloudVersion=null, cloudRetryCount=0, cloudConflict=false;
 const accountStatus=document.querySelector("#account-status");
 function accountMessage(message){if(accountStatus)accountStatus.textContent=message;}
 async function api(path,options={}) {
@@ -569,29 +569,37 @@ function showAccount(){
   if(cloudPlayer)accountMessage("Cloud save is connected. Your progress syncs automatically.");
 }
 async function cloudSave(){
-  if(!cloudPlayer)return;
+  if(!cloudPlayer||cloudConflict)return;
   if(cloudBusy){cloudDirty=true;return;}
   cloudBusy=true;cloudDirty=false;
   const snapshot=JSON.stringify({...state,guests:[]});
   try{
     const data=await api("/api/save",{method:"PUT",body:JSON.stringify({save:JSON.parse(snapshot),version:cloudVersion})});
-    cloudVersion=data.version;accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());
+    cloudVersion=data.version;cloudRetryCount=0;
+    accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());
   }catch(error){
-    if(error.message.includes("another device"))cloudDirty=false;
-    else cloudDirty=true;
-    accountMessage("Cloud save paused: "+error.message);
+    if(error.message.includes("another device")){
+      cloudDirty=false;cloudConflict=true;
+      accountMessage("Cloud save paused because another device has newer progress. Load the latest cloud save before syncing again.");
+    }else{
+      cloudDirty=true;cloudRetryCount++;
+      accountMessage("Cloud save will retry automatically: "+error.message);
+    }
   }finally{
     cloudBusy=false;
-    if(cloudDirty&&cloudPlayer){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
+    if(cloudDirty&&cloudPlayer&&!cloudConflict){
+      const delay=Math.min(30000,1000*Math.pow(2,Math.min(cloudRetryCount,5)));
+      clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,delay);
+    }
   }
 }
 const localSave=save;
 save=function(){
   localSave();
-  if(cloudPlayer){cloudDirty=true;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
+  if(cloudPlayer&&!cloudConflict){cloudDirty=true;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
 };
 async function loadCloudSave(){
-  const data=await api("/api/save");cloudVersion=data.version;
+  const data=await api("/api/save");cloudVersion=data.version;cloudConflict=false;cloudRetryCount=0;
   if(!data.save){accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return;}
   if(!confirm("Load your cloud restaurant? This replaces the current browser save."))return;
   const imported=data.save;
