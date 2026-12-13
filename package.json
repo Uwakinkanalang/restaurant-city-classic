@@ -1,9 +1,16 @@
 {
   "name": "restaurant-city-classic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "An original browser-based classic restaurant management game.",
+  "description": "An original browser-based restaurant management game.",
   "type": "module",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
 }
