@@ -567,13 +567,13 @@ async function accountAction(mode){
     const remote=await api("/api/save");
     if(remote.save){if(confirm("A cloud restaurant already exists. Load it now?"))await loadCloudSave();else await cloudSave();}
     else await cloudSave();
-    refreshLeaderboard();
+    refreshLeaderboard();refreshFriends();
   }catch(error){accountMessage(error.message);}
 }
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
 document.querySelector("#account-register")?.addEventListener("click",()=>accountAction("register"));
 document.querySelector("#cloud-load")?.addEventListener("click",()=>loadCloudSave().catch(e=>accountMessage(e.message)));
-document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");}catch(e){accountMessage(e.message);}});
+document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();}catch(e){accountMessage(e.message);}});
 async function refreshLeaderboard(){
   const target=document.querySelector("#leaderboard");if(!target)return;
   try{const data=await api("/api/leaderboard");target.innerHTML=data.players.length?data.players.map((p,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+escapeHtml(p.username)+'</b><span>Lv. '+Number(p.level)+' · '+escapeHtml(p.restaurant_name)+'</span><small>'+Number(p.reputation).toLocaleString()+' reputation</small></div>').join(""):'<p class="muted">No restaurants ranked yet. Be the first!</p>';}
@@ -585,3 +585,32 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&am
   catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
   refreshLeaderboard();
 })();
+
+
+async function refreshFriends(){
+  const target=document.querySelector("#friends");if(!target)return;
+  if(!cloudPlayer){target.innerHTML='<p class="muted">Sign in to build your restaurant circle.</p>';return;}
+  try{
+    const data=await api("/api/friends");
+    const incoming=data.incoming.map(f=>'<div class="friend-card"><strong>↙ '+escapeHtml(f.username)+'</strong><span>Sent you a friend request</span><br><button data-accept-friend="'+Number(f.id)+'">Accept</button></div>').join("");
+    const friends=data.friends.map(f=>'<div class="friend-card"><strong>♟ '+escapeHtml(f.username)+'</strong><span>'+escapeHtml(f.restaurant_name||"Restaurant")+' · Level '+Number(f.level||1)+' · '+Number(f.reputation||0)+' reputation</span><br><button data-visit-friend="'+Number(f.id)+'">Visit restaurant</button></div>').join("");
+    const outgoing=data.outgoing.map(f=>'<div class="friend-card"><strong>→ '+escapeHtml(f.username)+'</strong><span>Request pending</span></div>').join("");
+    target.innerHTML=(incoming||"")+(friends||"")+(outgoing||"")||'<p class="muted">No friends yet. Add a player by username to get started.</p>';
+  }catch(error){target.textContent=error.message;}
+}
+document.querySelector("#friend-add-button")?.addEventListener("click",async()=>{
+  const input=document.querySelector("#friend-username"),username=input?.value.trim();if(!username)return;
+  try{const result=await api("/api/friends/request",{method:"POST",body:JSON.stringify({username})});accountMessage(result.message);input.value="";refreshFriends();}
+  catch(error){accountMessage(error.message);}
+});
+document.querySelector("#friends")?.addEventListener("click",async event=>{
+  const accept=event.target.closest("[data-accept-friend]"),visit=event.target.closest("[data-visit-friend]");
+  if(accept){try{const result=await api("/api/friends/accept",{method:"POST",body:JSON.stringify({id:Number(accept.dataset.acceptFriend)})});accountMessage(result.message);refreshFriends();}catch(error){accountMessage(error.message);}}
+  if(visit){try{
+    const data=await api("/api/visit/"+Number(visit.dataset.visitFriend)),r=data.restaurant,box=document.querySelector("#friend-visit");
+    const counts={};for(const t of r.things||[])counts[t[0]]=(counts[t[0]]||0)+1;
+    const labels=Object.entries(counts).map(([id,count])=>{const def=catalog.find(x=>x[0]===id);return '<span class="visit-item">'+escapeHtml(def?.[2]||"🏠")+' '+escapeHtml(def?.[1]||id)+' ×'+count+'</span>';}).join("");
+    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div>';
+  }catch(error){accountMessage(error.message);}}
+});
+if(cloudPlayer)refreshFriends();
