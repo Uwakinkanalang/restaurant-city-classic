@@ -53,12 +53,14 @@ try {
   assert.equal(saved.inventory.bread, breadBefore + 5, "pantry purchase should update saved inventory");
 
   await page.locator('#shop [data-id="plant"]').click();
-  await page.locator("#floor").click({ position: { x: 522, y: 344 } });
+  const floor = page.locator("#floor");
+  const floorBounds = await floor.boundingBox();
+  await floor.click({ position: { x: 522 * floorBounds.width / 900, y: 344 * floorBounds.height / 600 } });
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   assert.ok(saved.things.some(thing => thing[0] === "plant" && thing[1] === 9 && thing[2] === 5), "floor click should place selected furniture");
 
   await page.locator("#order-board .order-row").first().waitFor({ state: "visible", timeout: 15000 });
-  await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, { timeout: 45000 });
+  await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, undefined, { timeout: 45000 });
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   assert.ok(saved.served > 0, "a customer should complete an order and pay");
   assert.ok(await page.locator("#reviews .review").count() > 0, "serving guests should generate customer feedback");
