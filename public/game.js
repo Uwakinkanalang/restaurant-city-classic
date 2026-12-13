@@ -227,6 +227,19 @@ function progressContracts(guest,dish,payment,customer){
   lastContractKey="";
   renderContracts();
 }
+const guestNames=["Avery","Jordan","Casey","Riley","Morgan","Taylor","Jamie","Cameron","Quinn","Skyler","Alex","Parker","Drew","Rowan","Sage"];
+let lastOrderKey="";
+function renderOrders(){
+  const panel=document.querySelector("#order-board");if(!panel)return;
+  const key=state.guests.map(g=>[g.name,g.order,g.phase,Math.ceil(g.timer),Math.ceil(g.patience)].join(":")).join("|");
+  if(key===lastOrderKey)return;lastOrderKey=key;
+  if(!state.guests.length){panel.innerHTML='<p class="muted">No guests in service. Your restaurant is ready for customers.</p>';return;}
+  const labels={arriving:"Arriving",waiting:"Waiting to order",preparing:"In the kitchen",eating:"Dining",leaving:"Leaving"};
+  panel.innerHTML=state.guests.map(g=>{
+    const dish=recipes.find(r=>r.id===g.order)||recipes[0],customer=customerTypes.find(t=>t.id===g.customerType)||customerTypes[0];
+    return '<div class="order-row"><div><b>'+customer.emoji+" "+g.name+'</b><small>'+dish.emoji+" "+dish.name+'</small></div><span class="order-status">'+(labels[g.phase]||g.phase)+'</span></div>';
+  }).join("");
+}
 let lastAchievementKey="";
 function awardMilestones(){
   for(const m of milestones){if(state.served>=m.count&&!state.achievements.includes(m.id)){state.achievements.push(m.id);state.coins+=m.reward;toast("Achievement: "+m.title+" · +"+money(m.reward));}}
@@ -248,7 +261,7 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();
+  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();
 }
 function renderExpansion(){
   const panel=document.querySelector("#expansion-status");if(!panel)return;
@@ -416,6 +429,7 @@ function spawnGuest() {
   const availableCustomers=customerTypes.filter(type=>state.level>=type.unlock);
   const customer=availableCustomers[Math.floor(Math.random()*availableCustomers.length)]||customerTypes[0];
   state.guests.push({
+    name:guestNames[Math.floor(Math.random()*guestNames.length)],
     x:-0.8,y:4.6,targetX:seat[0]+0.5,targetY:seat[1]+0.5,
     tableX:table[1],tableY:table[2],seatX:seat[0],seatY:seat[1],path,pathIndex:0,phase:"arriving",timer:0,order:order.id,customerType:customer.id,
     patience:customer.patience+(staffCount("waiter")?10:0),color:colors[Math.floor(Math.random()*colors.length)]
