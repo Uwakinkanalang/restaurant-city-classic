@@ -39,9 +39,11 @@ try {
   await page.locator("#floor").waitFor({ state: "visible" });
 
   await page.locator("#pause").click();
-  assert.match(await page.locator("#open-status").textContent(), /PAUSED/);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("rc-save") || "{}").paused === true);
+  assert.match(await page.locator("#pause").textContent(), /Resume/);
   await page.locator("#pause").click();
-  assert.match(await page.locator("#open-status").textContent(), /OPEN FOR BUSINESS/);
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem("rc-save") || "{}").paused === false);
+  assert.match(await page.locator("#pause").textContent(), /Pause/);
 
   await page.locator('#menu [data-price-up="burger"]').click();
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
