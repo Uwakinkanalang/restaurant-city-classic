@@ -37,6 +37,7 @@ const catalog = [
   ["fireplace","Grand fireplace","🔥",2200,"decor",10],
   ["coffeeMachine","Espresso machine","☕",1050,"kitchen",7]
 ];
+state.expanded=state.expanded===true;
 const validFurnitureIds=new Set(catalog.map(entry=>entry[0])),occupiedTiles=new Set(),floorCols=state.expanded?16:12,floorRows=state.expanded?10:8;
 state.things=(Array.isArray(state.things)?state.things: fresh().things).filter(thing=>{
   if(!Array.isArray(thing)||thing.length!==3||!validFurnitureIds.has(thing[0])||!Number.isInteger(thing[1])||!Number.isInteger(thing[2])||thing[1]<0||thing[1]>=floorCols||thing[2]<0||thing[2]>=floorRows)return false;
