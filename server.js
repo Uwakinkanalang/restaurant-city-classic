@@ -88,6 +88,13 @@ async function route(req,res,url) {
       if(!player)return json(res,401,{error:"Sign in to save your restaurant to the cloud."});
       const data=await body(req), save=data.save;
       if(!save || typeof save!=="object" || Array.isArray(save) || !Array.isArray(save.things) || save.things.length>500 || !Number.isFinite(Number(save.coins)) || !Number.isFinite(Number(save.level))) return json(res,400,{error:"That restaurant save is not valid."});
+      const furnitureIds=new Set(["table","chair","stove","oven","fryer","blender","counter","plant","lamp","sofa","rug","cake","bin","aquarium","chandelier","piano","fountain","jukebox","flowerbed","fireplace","coffeeMachine"]);
+      const cols=save.expanded===true?16:12,rows=save.expanded===true?10:8,occupied=new Set();
+      if(save.things.some(thing=>!Array.isArray(thing)||thing.length!==3||!furnitureIds.has(thing[0])||!Number.isInteger(thing[1])||!Number.isInteger(thing[2])||thing[1]<0||thing[1]>=cols||thing[2]<0||thing[2]>=rows||occupied.has(thing[1]+","+thing[2])||(occupied.add(thing[1]+","+thing[2]),false))) return json(res,400,{error:"Your restaurant furniture layout is invalid."});
+      const staffRoles=new Set(["cook","waiter","cleaner"]);
+      if(save.staff!==undefined&&(!Array.isArray(save.staff)||save.staff.length>12||save.staff.some(employee=>!employee||!staffRoles.has(employee.role))))return json(res,400,{error:"Your restaurant staff list is invalid."});
+      const reviewText=save.reviews;
+      if(reviewText!==undefined&&(!Array.isArray(reviewText)||reviewText.length>4||reviewText.some(review=>!review||typeof review.text!=="string"||review.text.length>180||!Number.isInteger(Number(review.stars))||Number(review.stars)<1||Number(review.stars)>5||!Number.isFinite(Number(review.day)))))return json(res,400,{error:"Your customer reviews are invalid."});
       const allowedInventory=new Set(["bread","meat","cheese","tomato","lettuce","flour","strawberry","pasta","garlic","basil","fish","potato","banana","mango","coffee","milk"]);
       if(save.inventory!==undefined && (!save.inventory || typeof save.inventory!=="object" || Array.isArray(save.inventory) || Object.entries(save.inventory).some(([key,value])=>!allowedInventory.has(key)||!Number.isSafeInteger(Number(value))||Number(value)<0||Number(value)>10000))) return json(res,400,{error:"Your ingredient inventory is invalid."});
       const level=Math.max(1,Math.min(1000,Math.floor(Number(save.level)))), coins=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.coins)))), reputation=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.rep)||0)));
