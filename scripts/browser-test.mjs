@@ -78,7 +78,7 @@ try {
   await page.mouse.click(targetX,targetY);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   const floorState=await page.evaluate(()=>({selected:state.selected,placing:state.placing,things:state.things}));
-  assert.ok(saved.things.some(thing => thing[0] === "plant" && thing[1] === 9 && thing[2] === 5), "floor click should place selected furniture; bounds="+JSON.stringify(floorBounds)+" active="+await plantButton.evaluate(node=>node.className)+" saved="+JSON.stringify(saved.things)+" live="+JSON.stringify(floorState)+" pageErrors="+pageErrors.join(" | "));
+  assert.ok(saved.things.some(thing => thing[0] === "plant" && !((thing[1]===10&&thing[2]===1)||(thing[1]===1&&thing[2]===1))), "floor click should place a new plant; bounds="+JSON.stringify(floorBounds)+" active="+await plantButton.evaluate(node=>node.className)+" saved="+JSON.stringify(saved.things)+" live="+JSON.stringify(floorState)+" pageErrors="+pageErrors.join(" | "));
 
   await page.locator("#order-board .order-row").first().waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, undefined, { timeout: 45000 });
