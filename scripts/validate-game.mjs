@@ -60,6 +60,9 @@ if (!server.includes('"content-security-policy"') || !server.includes('"cross-or
 if (!server.includes("function authLimited(") || !server.includes("if(authLimited(req,res))return;")) {
   throw new Error("Login and registration routes must have a dedicated attempt limit.");
 }
+if (!server.includes("LEAST($1::bigint,$2::bigint)") || !server.includes("GREATEST($1::bigint,$2::bigint)")) {
+  throw new Error("Friendship ID comparisons must use explicit bigint casts.");
+}
 if (!server.includes("occupied.add(thing[1]+\",\"+thing[2])")) {
   throw new Error("Cloud saves must reject duplicate furniture tiles.");
 }
