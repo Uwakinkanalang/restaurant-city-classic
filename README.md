@@ -24,7 +24,7 @@ Open http://localhost:8080. The app can still be played without a database using
 - Welcome regulars, food critics, VIPs, family groups and celebrity guests, each with different patience and tip behavior. Guest traffic scales with restaurant progress.
 - Track live customer orders, service status, daily progress and a changing restaurant star rating.
 - Hire and dismiss cooks, waiters and cleaners; staff provide service bonuses and receive daily wages.
-- Complete rotating daily goals and special contracts for bonus coins.
+- Complete rotating daily goals, special contracts and ten long-term quests for bonus coins.
 - Earn achievements, customer reviews, reputation, levels and restaurant expansions.
 - Create player accounts with email and password; passwords are salted and hashed on the server.
 - Sync restaurant progress to PostgreSQL cloud saves and restore it on another device.
