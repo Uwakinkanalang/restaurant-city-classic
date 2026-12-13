@@ -665,7 +665,7 @@ async function accountAction(mode){
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
 document.querySelector("#account-register")?.addEventListener("click",()=>accountAction("register"));
 document.querySelector("#cloud-load")?.addEventListener("click",()=>loadCloudSave().catch(e=>accountMessage(e.message)));
-document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;cloudVersion=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();refreshGifts();}catch(e){accountMessage(e.message);}});
+document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;cloudVersion=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();refreshGifts();refreshRecentVisits();}catch(e){accountMessage(e.message);}});
 async function refreshLeaderboard(){
   const target=document.querySelector("#leaderboard");if(!target)return;
   try{const data=await api("/api/leaderboard");target.innerHTML=data.players.length?data.players.map((p,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+escapeHtml(p.username)+'</b><span>Lv. '+Number(p.level)+' · '+escapeHtml(p.restaurant_name)+'</span><small>'+Number(p.reputation).toLocaleString()+' reputation</small></div>').join(""):'<p class="muted">No restaurants ranked yet. Be the first!</p>';}
@@ -674,7 +674,7 @@ async function refreshLeaderboard(){
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 (async()=>{
   try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();
-if(cloudPlayer){refreshFriends();refreshGifts();}if(cloudPlayer){const remote=await api("/api/save");cloudVersion=remote.version;if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
+if(cloudPlayer){refreshFriends();refreshGifts();refreshRecentVisits();}if(cloudPlayer){const remote=await api("/api/save");cloudVersion=remote.version;if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
   catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
   refreshLeaderboard();
 })();
@@ -749,8 +749,8 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
     friendVisitScene={ownerId,things:r.things||[],expanded:!!r.expanded,col:0,row:0};const visitCols=r.expanded?16:12,visitRows=r.expanded?10:8;for(let row=0;row<visitRows;row++){for(let col=0;col<visitCols;col++){if(!friendVisitScene.things.some(t=>t[1]===col&&t[2]===row)){friendVisitScene.col=col;friendVisitScene.row=row;row=visitRows;break;}}}box.innerHTML='<div class="visit-heading"><b>'+escapeHtml(r.name)+'</b><button type="button" id="friend-visit-close">Close visit</button></div><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><p class="visit-hint">Walk around their restaurant with WASD / arrow keys, tap the arrows, or select a floor tile.</p><canvas id="friend-floor" width="600" height="390" aria-label="Interactive friend restaurant floor. Use arrow keys or WASD to walk."></canvas><div class="visit-controls"><button type="button" data-visit-step="up" aria-label="Walk up">↑</button><div><button type="button" data-visit-step="left" aria-label="Walk left">←</button><button type="button" data-visit-step="down" aria-label="Walk down">↓</button><button type="button" data-visit-step="right" aria-label="Walk right">→</button></div></div><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div><div class="gift-send"><b>Send an ingredient gift</b><select id="gift-ingredient">'+ingredients.map(item=>'<option value="'+item.id+'">'+item.emoji+' '+item.name+'</option>').join("")+'</select><input id="gift-quantity" type="number" min="1" max="5" value="2"><button id="gift-send" data-owner="'+ownerId+'">Send gift</button></div><div class="guestbook"><b>Guestbook</b><div id="guestbook-entries">'+renderGuestbookEntries(guestbook.entries)+'</div><textarea id="guestbook-message" maxlength="180" placeholder="Leave a kind note for the owner…"></textarea><button id="guestbook-post" data-owner="'+ownerId+'">Post guestbook note</button></div>';drawFriendFloor(r.things||[],!!r.expanded);
   }catch(error){accountMessage(error.message);}}
 });
-if(cloudPlayer)refreshFriends();
-setInterval(()=>{if(cloudPlayer)refreshFriends();},30000);
+if(cloudPlayer){refreshFriends();refreshRecentVisits();}
+setInterval(()=>{if(cloudPlayer){refreshFriends();refreshRecentVisits();}},30000);
 
 async function refreshRecentVisits(){
  const target=document.querySelector("#recent-visits");if(!target)return;
