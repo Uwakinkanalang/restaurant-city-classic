@@ -41,6 +41,12 @@ if (!html.includes('src="/game.js"') || !html.includes('href="/style.css"')) {
 if (!game.includes("escapeHtml(r.text||")) {
   throw new Error("Customer review text must be escaped before rendering.");
 }
+if (game.includes("Array.isArray(state.things)?state.things: fresh().things")) {
+  throw new Error("Malformed local saves must not call fresh() before its initialization.");
+}
+if (!game.includes("const boundedSaveNumber=") || !game.includes("state.inventory=Object.fromEntries")) {
+  throw new Error("Restored local save values must be normalized before gameplay.");
+}
 const server = await readFile("server.js", "utf8");
 if (!server.includes('await client.query("BEGIN");') || !server.includes('await client.query("COMMIT");') || !server.includes('await client.query("ROLLBACK");')) {
   throw new Error("Account creation must keep the player and starter save in one transaction.");
