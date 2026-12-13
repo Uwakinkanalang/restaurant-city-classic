@@ -12,6 +12,7 @@ const root = resolve(process.cwd(), "public");
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml", ".json":"application/json; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg" };
 const rate = new Map();
+const authRate = new Map();
 const securityHeaders = { "x-content-type-options":"nosniff", "x-frame-options":"DENY", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains", "content-security-policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'", "cross-origin-opener-policy":"same-origin", "x-dns-prefetch-control":"off" };
 const json = (res, status, data, extra={}) => { res.writeHead(status, { ...securityHeaders, "content-type":"application/json; charset=utf-8", "cache-control":"no-store", ...extra }); res.end(JSON.stringify(data)); };
 const hash = value => createHash("sha256").update(value).digest("hex");
@@ -24,6 +25,17 @@ function limited(req, res) {
     while (rate.size > 5000) rate.delete(rate.keys().next().value);
   }
   if (old.count > 90) { json(res,429,{error:"Too many requests. Please wait a moment."}); return true; }
+  return false;
+}
+function authLimited(req,res) {
+  const ip=req.socket.remoteAddress||"unknown",now=Date.now(),old=authRate.get(ip)||{count:0,start:now};
+  if(now-old.start>300000){old.count=0;old.start=now;}
+  old.count++;authRate.set(ip,old);
+  if(authRate.size>5000){
+    for(const [key,entry] of authRate)if(now-entry.start>600000)authRate.delete(key);
+    while(authRate.size>5000)authRate.delete(authRate.keys().next().value);
+  }
+  if(old.count>20){json(res,429,{error:"Too many sign-in attempts. Please wait a few minutes."});return true;}
   return false;
 }
 async function body(req, max=2_000_000) {
@@ -49,6 +61,7 @@ async function route(req,res,url) {
     if (!pool) return json(res,503,{error:"Cloud saves are not configured yet."});
     if (limited(req,res)) return;
     if (req.method==="POST" && (url.pathname==="/api/register" || url.pathname==="/api/login")) {
+      if(authLimited(req,res))return;
       const data=await body(req,16000), email=String(data.email||"").trim().toLowerCase(), password=String(data.password||""), username=String(data.username||"").trim().slice(0,24);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res,400,{error:"Enter a valid email address."});
       if (password.length<10 || password.length>200) return json(res,400,{error:"Password must be 10–200 characters."});
