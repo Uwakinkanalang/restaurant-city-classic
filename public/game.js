@@ -27,7 +27,7 @@ const catalog = [
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
-  name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, expanded:false,
+  name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, moveMode:false, expanded:false,
   staff: [], menu: ["burger","salad"], achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false,
@@ -45,6 +45,7 @@ const center = (col,row) => [OX + col*TILE + TILE/2, OY + row*TILE + TILE/2];
 const money = amount => "¢" + Math.floor(amount).toLocaleString();
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 let toastTimer;
+let movingFurnitureIndex=-1;
 function toast(message) {
   let el = document.querySelector("#game-toast");
   if (!el) {
@@ -234,7 +235,7 @@ function renderStats() {
     served:state.served, waiting:state.guests.filter(g=>g.phase==="waiting").length,
     earned:money(state.dayEarned), happy:state.happy+"%", name:state.name,
     day:"DAY "+state.day, guests:state.guests.length?state.guests.length+" guests in your restaurant":"Waiting for your first guests",
-    pause:state.paused?"▶ Resume":"Ⅱ Pause", "sell-mode":state.sellMode?"Cancel selling":"Sell furniture"
+    pause:state.paused?"▶ Resume":"Ⅱ Pause", "sell-mode":state.sellMode?"Cancel selling":"Sell furniture", "move-mode":state.moveMode?"Cancel moving":"Move furniture"
   };
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
@@ -289,6 +290,18 @@ function rewardGoals() {
     state.decorGoalPaid=true; state.coins+=150; toast("Daily decorating goal complete! +¢150");
   }
 }
+function moveFurnitureAt(col,row){
+  if(movingFurnitureIndex<0){
+    const index=state.things.findIndex(t=>t[1]===col&&t[2]===row);
+    if(index<0){toast("Choose a piece of furniture to move.");return;}
+    if(state.guests.some(g=>(g.tableX===col&&g.tableY===row)||(g.seatX===col&&g.seatY===row))){toast("Wait until guests leave before moving occupied furniture.");return;}
+    movingFurnitureIndex=index;renderStats();drawFloor();toast("Now choose an empty tile for the furniture.");return;
+  }
+  if(state.things.some((t,index)=>index!==movingFurnitureIndex&&t[1]===col&&t[2]===row)){toast("That tile is occupied.");return;}
+  const thing=state.things[movingFurnitureIndex];if(!thing){movingFurnitureIndex=-1;return;}
+  thing[1]=col;thing[2]=row;movingFurnitureIndex=-1;state.moveMode=false;
+  renderStats();drawFloor();save();toast("Furniture moved.");
+}
 function sellAt(col,row){
   const index=state.things.findIndex(t=>t[1]===col&&t[2]===row);
   if(index<0){toast("There is no furniture on that tile.");return;}
@@ -308,16 +321,18 @@ function place(col,row) {
   rewardGoals(); renderShop(); renderStats(); drawFloor(); save();
 }
 canvas.addEventListener("click",event=>{
-  if(!state.placing&&!state.sellMode) return;
+  if(!state.placing&&!state.sellMode&&!state.moveMode) return;
   const rect=canvas.getBoundingClientRect();
   const sx=(event.clientX-rect.left)*WIDTH/rect.width;
   const sy=(event.clientY-rect.top)*HEIGHT/rect.height;
   const dx=(sx-ISO_CX)/(ISO_W/2),dy=(sy-ISO_TOP)/(ISO_H/2);
   const col=Math.floor((dx+dy)/2),row=Math.floor((dy-dx)/2);
   if(state.sellMode){sellAt(col,row);return;}
+  if(state.moveMode){moveFurnitureAt(col,row);return;}
   place(col,row);
 });
-document.querySelector("#sell-mode")?.addEventListener("click",()=>{state.sellMode=!state.sellMode;state.placing=false;renderStats();drawFloor();toast(state.sellMode?"Click furniture to sell it for half its price.":"Furniture selling cancelled.");});
+document.querySelector("#sell-mode")?.addEventListener("click",()=>{state.sellMode=!state.sellMode;state.placing=false;state.moveMode=false;movingFurnitureIndex=-1;renderStats();drawFloor();toast(state.sellMode?"Click furniture to sell it for half its price.":"Furniture selling cancelled.");});
+document.querySelector("#move-mode")?.addEventListener("click",()=>{state.moveMode=!state.moveMode;state.placing=false;state.sellMode=false;movingFurnitureIndex=-1;renderStats();drawFloor();toast(state.moveMode?"Choose furniture, then choose an empty destination tile.":"Furniture moving cancelled.");});
 document.querySelector("#pause").addEventListener("click",()=>{
   state.paused=!state.paused; renderStats(); save();
 });
@@ -337,16 +352,16 @@ document.querySelector("#import-save")?.addEventListener("change",async event=>{
   try{
     const imported=JSON.parse(await file.text());
     if(!imported||!Array.isArray(imported.things)||!Number.isFinite(Number(imported.coins)))throw new Error("This file is not a valid restaurant backup.");
-    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false};
+    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false,moveMode:false};
     if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
     updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Restaurant backup restored.");
   }catch(error){toast(error.message||"Could not restore that backup.");}
   event.target.value="";
 });
 document.querySelector("#reset").addEventListener("click",()=>{
-  if(confirm("Reset all restaurant progress?")){state=fresh();lastContractKey="";COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
+  if(confirm("Reset all restaurant progress?")){state=fresh();movingFurnitureIndex=-1;lastContractKey="";COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
-addEventListener("keydown",event=>{if(event.key==="Escape"&&(state.placing||state.sellMode)){state.placing=false;state.sellMode=false;renderShop();renderStats();drawFloor();}});
+addEventListener("keydown",event=>{if(event.key==="Escape"&&(state.placing||state.sellMode||state.moveMode||movingFurnitureIndex>=0)){state.placing=false;state.sellMode=false;state.moveMode=false;movingFurnitureIndex=-1;renderShop();renderStats();drawFloor();}});
 function availableSeat(table){
   let seats=[];
   if(table[0]==="sofa"){
