@@ -153,9 +153,37 @@ try {
   assert.ok(mobile.scrollWidth<=mobile.width+1,"mobile layout should not scroll horizontally: "+JSON.stringify(mobile));
   assert.ok(mobile.floorWidth<=mobile.width+1,"restaurant floor should fit the mobile viewport: "+JSON.stringify(mobile));
 
+  const visitorContext=await browser.newContext({viewport:{width:390,height:844}});
+  const visitorPage=await visitorContext.newPage();
+  visitorPage.on("pageerror",error=>pageErrors.push("visitor: "+error.message));
+  await visitorPage.goto(base,{waitUntil:"networkidle"});
+  const visitorSuffix=Date.now().toString(36);
+  const visitorEmail="visitor-"+visitorSuffix+"@example.test",visitorName="Visitor"+visitorSuffix;
+  await visitorPage.locator("#account-email").fill(visitorEmail);
+  await visitorPage.locator("#account-username").fill(visitorName);
+  await visitorPage.locator("#account-password").fill(password);
+  await visitorPage.locator("#account-register").click();
+  await visitorPage.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
+  await visitorPage.locator("#friend-username").fill(username);
+  await visitorPage.locator("#friend-add-button").click();
+  await visitorPage.waitForFunction(()=>document.querySelector("#account-status")?.textContent.includes("Friend request sent"),undefined,{timeout:10000});
+  await page.evaluate(()=>refreshFriends());
+  await page.locator("#friends [data-accept-friend]").waitFor({state:"visible",timeout:10000});
+  await page.locator("#friends [data-accept-friend]").click();
+  await visitorPage.evaluate(()=>refreshFriends());
+  await visitorPage.locator("#friends [data-visit-friend]").waitFor({state:"visible",timeout:10000});
+  await visitorPage.locator("#friends [data-visit-friend]").click();
+  await visitorPage.locator("#friend-floor").waitFor({state:"visible",timeout:10000});
+  const visitorBefore=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
+  await visitorPage.locator('#friend-visit [data-visit-step="right"]').click();
+  await visitorPage.waitForFunction(([col,row])=>{const canvas=document.querySelector("#friend-floor");return Number(canvas?.dataset.visitorCol)!==col||Number(canvas?.dataset.visitorRow)!==row;},[visitorBefore.col,visitorBefore.row],{timeout:3000});
+  const visitorAfter=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
+  assert.notDeepEqual(visitorAfter,visitorBefore,"friend restaurant visit controls should move the visitor avatar");
+  await visitorContext.close();
+
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in and mobile layout.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests and walkable restaurant visits.");
 } catch (error) {
   console.error(error);
   console.error(output);
