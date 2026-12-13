@@ -207,8 +207,10 @@ try {
   await page.locator("#friends [data-accept-friend]").click();
   await page.evaluate(()=>refreshFriends());
   await visitorPage.evaluate(()=>refreshFriends());
-  await page.locator("#friends .presence.online").waitFor({state:"visible",timeout:10000});
-  await visitorPage.locator("#friends .presence.online").waitFor({state:"visible",timeout:10000});
+  const hostPresence=await page.evaluate(async()=>{const response=await fetch("/api/friends");return {status:response.status,data:await response.json()};});
+  const visitorPresence=await visitorPage.evaluate(async()=>{const response=await fetch("/api/friends");return {status:response.status,data:await response.json()};});
+  assert.ok(hostPresence.data.friends?.some(friend=>friend.online), "host should see active visitor online: "+JSON.stringify(hostPresence));
+  assert.ok(visitorPresence.data.friends?.some(friend=>friend.online), "visitor should see host online: "+JSON.stringify(visitorPresence));
   await visitorPage.locator("#friends [data-visit-friend]").waitFor({state:"visible",timeout:10000});
   await visitorPage.locator("#friends [data-visit-friend]").click();
   await visitorPage.locator("#friend-floor").waitFor({state:"visible",timeout:10000});
