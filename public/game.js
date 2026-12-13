@@ -285,7 +285,7 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();renderDayMeter();renderQuests();
+  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();renderDayMeter();renderQuests();renderDailySpecial();
 }
 function renderDayMeter(){
   const fill=document.querySelector("#day-progress");if(fill)fill.style.width=Math.min(100,state.clock/DAY_LENGTH*100)+"%";
@@ -444,6 +444,17 @@ function findGuestPath(targetX,targetY,startX=0,startY=4){
   while(current){path.push([current[0]+.5,current[1]+.5]);current=came.get(key(current[0],current[1]));}
   return path.reverse();
 }
+let lastSpecialKey="";
+function dailySpecial(){
+ const available=recipes.filter(recipe=>state.menu.includes(recipe.id)&&state.level>=recipe.unlock&&hasStation(recipe));
+ return available.length?available[(Math.max(1,state.day)-1)%available.length]:null;
+}
+function renderDailySpecial(){
+ const target=document.querySelector("#daily-special");if(!target)return;
+ const recipe=dailySpecial(),key=state.day+":"+(recipe?.id||"none");
+ if(key===lastSpecialKey)return;lastSpecialKey=key;
+ target.innerHTML=recipe?'<small>⭐ TODAY’S FEATURED DISH</small><b>'+recipe.emoji+' '+recipe.name+'</b><span>Guests are more likely to order this dish. Earn a 25% featured-dish bonus on every serving today.</span>':'<small>⭐ TODAY’S FEATURED DISH</small><b>No special available</b><span>Add a dish to your menu and make sure its kitchen station is installed.</span>';
+}
 function spawnGuest() {
   const kitchen=state.things.some(t=>item(t[0])?.[4]==="kitchen");
   const table=freeTable();
@@ -453,7 +464,7 @@ function spawnGuest() {
   const path=findGuestPath(seat[0],seat[1]);if(!path)return;
   const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
   if(!choices.length)return;
-  const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
+  const featured=dailySpecial();const order=featured&&Math.random()<0.4?featured:(choices[Math.floor(Math.random()*choices.length)]||recipes[0]);
   const availableCustomers=customerTypes.filter(type=>state.level>=type.unlock);
   const customer=availableCustomers[Math.floor(Math.random()*availableCustomers.length)]||customerTypes[0];
   state.guests.push({
@@ -485,13 +496,13 @@ function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
   const customer=customerTypes.find(x=>x.id===guest.customerType)||customerTypes[0];
   const menuPrice=state.prices[dish.id]||dish.price;
-  const payment=menuPrice+customer.tip;
+  const featured=dailySpecial()?.id===dish.id;const featuredBonus=featured?Math.round(menuPrice*.25):0;const payment=menuPrice+customer.tip+featuredBonus;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
   progressContracts(guest,dish,payment,customer);
-  state.happy=clamp(state.happy+2+(["vip","celebrity"].includes(customer.id)?2:0)+(menuPrice<dish.price*.8?1:0)-(menuPrice>dish.price*1.5?4:0),0,100);
+  state.happy=clamp(state.happy+2+(featured?3:0)+(["vip","celebrity"].includes(customer.id)?2:0)+(menuPrice<dish.price*.8?1:0)-(menuPrice>dish.price*1.5?4:0),0,100);
   const stars=clamp((state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2)-(menuPrice>dish.price*1.5?1:0),1,5);
-  addReview(menuPrice>dish.price*1.5?"Good food, but the price felt a little high.":customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":["vip","celebrity"].includes(customer.id)?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
+  addReview(featured?"The featured "+dish.name+" was a wonderful choice!":menuPrice>dish.price*1.5?"Good food, but the price felt a little high.":customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":["vip","celebrity"].includes(customer.id)?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
   state.guests.splice(index,1);renderMenu();
   if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
   rewardGoals();
