@@ -5,6 +5,7 @@ let COLS=12,ROWS=8;
 const DAY_LENGTH = 120;
 const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75}];
 const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,needs:{flour:2,strawberry:2}}];
+const customerTypes=[{id:"regular",name:"Regular",unlock:1,patience:28,tip:0,rep:1},{id:"foodie",name:"Food critic",unlock:2,patience:34,tip:18,rep:2},{id:"critic",name:"Restaurant critic",unlock:3,patience:22,tip:35,rep:3},{id:"vip",name:"VIP guest",unlock:4,patience:30,tip:80,rep:5}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat", 1],
@@ -325,10 +326,12 @@ function spawnGuest() {
   const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
   if(!choices.length)return;
   const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
+  const availableCustomers=customerTypes.filter(type=>state.level>=type.unlock);
+  const customer=availableCustomers[Math.floor(Math.random()*availableCustomers.length)]||customerTypes[0];
   state.guests.push({
     x:-0.8,y:4.6,targetX:seat[0]+0.5,targetY:seat[1]+0.5,
-    tableX:table[1],tableY:table[2],seatX:seat[0],seatY:seat[1],path,pathIndex:0,phase:"arriving",timer:0,order:order.id,
-    patience:staffCount("waiter")?38:28,color:colors[Math.floor(Math.random()*colors.length)]
+    tableX:table[1],tableY:table[2],seatX:seat[0],seatY:seat[1],path,pathIndex:0,phase:"arriving",timer:0,order:order.id,customerType:customer.id,
+    patience:customer.patience+(staffCount("waiter")?10:0),color:colors[Math.floor(Math.random()*colors.length)]
   });
 }
 function moveGuest(guest,dt) {
@@ -346,10 +349,11 @@ function moveGuest(guest,dt) {
 }
 function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
-  const payment=dish.price;
+  const customer=customerTypes.find(x=>x.id===guest.customerType)||customerTypes[0];
+  const payment=dish.price+customer.tip;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
-  state.served++;state.dayServed++;state.rep++;awardMilestones();
-  state.happy=clamp(state.happy+2,0,100);
+  state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
+  state.happy=clamp(state.happy+2+(customer.id==="vip"?2:0),0,100);
   state.guests.splice(index,1);renderMenu();
   if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
   rewardGoals();
