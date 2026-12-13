@@ -2,6 +2,8 @@ const canvas = document.querySelector("#floor");
 const ctx = canvas.getContext("2d");
 const WIDTH = 900, HEIGHT = 600, COLS = 12, ROWS = 8, TILE = 62, OX = 78, OY = 48;
 const DAY_LENGTH = 120;
+const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27}];
+const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat"],
   ["chair", "Chair", "🪑", 45, "decor"],
@@ -18,6 +20,7 @@ const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false,
+  staff: [], menu: ["burger","salad"],
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
 });
@@ -92,7 +95,7 @@ function drawFloor() {
     ctx.fillStyle=guest.color;ctx.beginPath();ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#f0c9a5";ctx.beginPath();ctx.arc(x,y-13,8,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#45352d";ctx.beginPath();ctx.arc(x-2.5,y-14,1,0,Math.PI*2);ctx.arc(x+2.5,y-14,1,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.fillText(guest.phase==="waiting"?"…":guest.phase==="eating"?"♥":"·",x,y-29);
+    ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.fillText(guest.phase==="waiting"?"…":guest.phase==="preparing"?"🍳":guest.phase==="eating"?"♥":"·",x,y-29);
   }
   if(state.placing){
     for(let col=0;col<COLS;col++)for(let row=0;row<ROWS;row++){const [x,y]=isoPoint(col,row);diamond(x,y,"#d9785d18","#d9785d");}
@@ -114,6 +117,25 @@ function renderGoals() {
     '<p class="muted">'+(state.goalPaid?"✓ Guest goal reward claimed · "+money(250):"Reward: ¢250 for serving 5 guests")+'</p>' +
     '<p class="muted">'+(state.decorGoalPaid?"✓ Decor goal reward claimed · "+money(150):"Reward: ¢150 for placing 2 decorations")+'</p>';
 }
+function renderStaff() {
+  const panel=document.querySelector("#staff"); if(!panel)return;
+  panel.innerHTML=staffRoles.map(role=>{const count=state.staff.filter(x=>x.role===role.id).length;return '<div class="staff-row"><span>'+role.emoji+' <b>'+role.name+'</b> <small>'+count+' hired · '+money(role.wage)+'/day</small></span><button data-hire="'+role.id+'">Hire · '+money(role.hire)+'</button></div>';}).join("");
+  panel.querySelectorAll("[data-hire]").forEach(button=>button.addEventListener("click",()=>hireStaff(button.dataset.hire)));
+  const roster=document.querySelector("#roster"); if(roster)roster.textContent=state.staff.length?state.staff.map((x,i)=>staffRoles.find(r=>r.id===x.role).emoji+' '+staffRoles.find(r=>r.id===x.role).name+' '+(i+1)).join(" · "):"No employees yet. Hire a cook to prepare meals.");
+}
+function renderMenu() {
+  const panel=document.querySelector("#menu"); if(!panel)return;
+  panel.innerHTML=recipes.map(r=>'<button class="recipe '+(state.menu.includes(r.id)?"active":"")+'" data-recipe="'+r.id+'"><span>'+r.emoji+'</span><b>'+r.name+'</b><small>'+money(r.price)+' · '+r.prep+'s</small></button>').join("");
+  panel.querySelectorAll("[data-recipe]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.recipe;if(state.menu.includes(id)){if(state.menu.length===1){toast("Keep at least one dish on the menu.");return;}state.menu=state.menu.filter(x=>x!==id);}else state.menu.push(id);renderMenu();save();}));
+}
+function hireStaff(roleId) {
+  const role=staffRoles.find(x=>x.id===roleId);if(!role)return;
+  if(state.coins<role.hire){toast("Not enough coins to hire this employee.");return;}
+  if(state.staff.length>=12){toast("Your restaurant can employ up to 12 staff members.");return;}
+  state.coins-=role.hire;state.staff.push({role:roleId,id:Date.now()+Math.random()});
+  renderStaff();renderStats();save();toast("Hired a new "+role.name+"!");
+}
+function staffCount(role){return state.staff.filter(x=>x.role===role).length;}
 function renderStats() {
   const values = {
     coins:state.coins.toLocaleString(), rep:state.rep, level:state.level,
@@ -126,6 +148,7 @@ function renderStats() {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
   renderGoals();
+  renderStaff();
 }
 function renderShop() {
   document.querySelector("#shop").innerHTML = catalog.map(def =>
@@ -137,6 +160,10 @@ function renderShop() {
   }));
 }
 function finishDay() {
+  const wages=state.staff.reduce((sum,employee)=>sum+(staffRoles.find(r=>r.id===employee.role)?.wage||0),0);
+  state.coins-=wages;
+  if(state.coins<0){state.coins=0;state.happy=clamp(state.happy-10,0,100);toast("You could not fully cover staff wages. Happiness dropped.");}
+  else if(wages)toast("Daily staff wages paid: "+money(wages));
   state.day++;
   state.dayEarned=0; state.dayServed=0; state.dayDecor=0;
   state.goalPaid=false; state.decorGoalPaid=false;
@@ -193,10 +220,12 @@ function spawnGuest() {
   if(!kitchen||!table||state.guests.length>=8) return;
   const slot=state.guests.filter(g=>g.tableX===table[1]&&g.tableY===table[2]).length;
   const offset=slot===0?-0.22:0.22;
+  const choices=recipes.filter(r=>state.menu.includes(r.id));
+  const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
   state.guests.push({
     x:-0.8,y:4.6,targetX:table[1]+0.5+offset,targetY:table[2]+0.5,
-    tableX:table[1],tableY:table[2],phase:"arriving",timer:0,
-    patience:15,color:colors[Math.floor(Math.random()*colors.length)]
+    tableX:table[1],tableY:table[2],phase:"arriving",timer:0,order:order.id,
+    patience:staffCount("waiter")?22:15,color:colors[Math.floor(Math.random()*colors.length)]
   });
 }
 function moveGuest(guest,dt) {
@@ -206,7 +235,8 @@ function moveGuest(guest,dt) {
   guest.x+=dx/distance*step;guest.y+=dy/distance*step;return false;
 }
 function serveGuest(guest,index) {
-  const payment=55+Math.floor(Math.random()*46);
+  const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
+  const payment=dish.price;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep++;
   state.happy=clamp(state.happy+2,0,100);
@@ -226,8 +256,14 @@ function gameLoop(now) {
         if(moveGuest(guest,dt)){guest.phase="waiting";guest.timer=2.5;}
       }else if(guest.phase==="waiting"){
         guest.timer-=dt;guest.patience-=dt;
-        if(guest.timer<=0){guest.phase="eating";guest.timer=5+Math.random()*3;}
+        if(guest.timer<=0){
+          if(staffCount("cook")>0){const dish=recipes.find(r=>r.id===guest.order)||recipes[0];guest.phase="preparing";guest.timer=dish.prep/(1+staffCount("cook")*.35);}
+          else {guest.phase="preparing";guest.timer=(recipes.find(r=>r.id===guest.order)?.prep||6)*1.7;}
+        }
         if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
+      }else if(guest.phase==="preparing"){
+        guest.timer-=dt;
+        if(guest.timer<=0){guest.phase="eating";guest.timer=5+Math.random()*3;}
       }else if(guest.phase==="eating"){
         guest.timer-=dt;
         if(guest.timer<=0){guest.phase="leaving";guest.completed=true;guest.targetX=-1;guest.targetY=4.6;}
@@ -243,5 +279,5 @@ function gameLoop(now) {
   }
   drawFloor();renderStats();requestAnimationFrame(gameLoop);
 }
-renderShop();renderStats();drawFloor();requestAnimationFrame(gameLoop);
+renderShop();renderMenu();renderStaff();renderStats();drawFloor();requestAnimationFrame(gameLoop);
 addEventListener("beforeunload",save);
