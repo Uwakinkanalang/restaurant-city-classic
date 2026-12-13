@@ -82,6 +82,7 @@ try {
 
   await page.locator("#order-board .order-row").first().waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, undefined, { timeout: 45000 });
+  await page.waitForFunction(() => Number(JSON.parse(localStorage.getItem("rc-save") || "{}").served || 0) > 0, undefined, { timeout: 7000 });
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   assert.ok(saved.served > 0, "a customer should complete an order and pay");
   assert.ok(await page.locator("#reviews .review").count() > 0, "serving guests should generate customer feedback");
