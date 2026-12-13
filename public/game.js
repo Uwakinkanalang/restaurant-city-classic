@@ -754,7 +754,7 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
   }catch(error){accountMessage(error.message);}}
 });
 if(cloudPlayer){refreshFriends();refreshRecentVisits();}
-setInterval(()=>{if(cloudPlayer){refreshFriends();refreshRecentVisits();}},30000);
+setInterval(()=>{if(cloudPlayer){refreshFriends();refreshRecentVisits();refreshGifts();}},30000);
 
 async function refreshRecentVisits(){
  const target=document.querySelector("#recent-visits");if(!target)return;
