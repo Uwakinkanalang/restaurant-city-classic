@@ -61,6 +61,13 @@ if (!server.includes('await client.query("BEGIN");') || !server.includes('await 
 if (!server.includes('"content-security-policy"') || !server.includes('"cross-origin-opener-policy"')) {
   throw new Error("HTTP security headers are missing.");
 }
+if (!server.includes('url.searchParams.set("sslmode", "verify-full")')) {
+  throw new Error("The application must normalize legacy PostgreSQL SSL modes to verify-full.");
+}
+const migration = await readFile("scripts/migrate.js", "utf8");
+if (!migration.includes('url.searchParams.set("sslmode", "verify-full")')) {
+  throw new Error("Database migrations must use the same explicit PostgreSQL SSL mode.");
+}
 if (!server.includes("function authLimited(") || !server.includes("if(authLimited(req,res))return;")) {
   throw new Error("Login and registration routes must have a dedicated attempt limit.");
 }
