@@ -28,7 +28,7 @@ const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, expanded:false,
-  staff: [], menu: ["burger","salad"], achievements:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
+  staff: [], menu: ["burger","salad"], achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
 });
@@ -36,7 +36,7 @@ let state;
 try {
   const stored = JSON.parse(localStorage.getItem("rc-save") || "{}");
   state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, guests: [] };
-  state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];
+  state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
 } catch { state = fresh(); }
 const item = id => catalog.find(entry => entry[0] === id);
 const center = (col,row) => [OX + col*TILE + TILE/2, OY + row*TILE + TILE/2];
@@ -167,6 +167,15 @@ function hireStaff(roleId) {
   renderStaff();renderStats();save();toast("Hired a new "+role.name+"!");
 }
 function staffCount(role){return state.staff.filter(x=>x.role===role).length;}
+let lastReviewKey="";
+function addReview(text,stars){
+  state.reviews.unshift({text,stars,day:state.day});state.reviews=state.reviews.slice(0,4);lastReviewKey="";
+}
+function renderReviews(){
+  const panel=document.querySelector("#reviews");if(!panel)return;
+  const key=state.reviews.map(r=>r.text+r.stars).join("|");if(key===lastReviewKey)return;lastReviewKey=key;
+  panel.innerHTML=state.reviews.length?state.reviews.map(r=>'<div class="review"><span>'+("★".repeat(r.stars))+'<i>'+("☆".repeat(5-r.stars))+'</i></span><p>'+r.text+'</p><small>DAY '+r.day+'</small></div>').join(""):'<p class="muted">Your first customer review will appear here.</p>';
+}
 const milestones=[{id:"serve10",count:10,title:"Neighborhood Favorite",reward:300},{id:"serve25",count:25,title:"Local Hotspot",reward:650},{id:"serve50",count:50,title:"City Sensation",reward:1400},{id:"serve100",count:100,title:"Restaurant Legend",reward:3000}];
 let lastAchievementKey="";
 function awardMilestones(){
@@ -189,7 +198,7 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();renderExpansion();
+  renderGoals();renderAchievements();renderExpansion();renderReviews();
 }
 function renderExpansion(){
   const panel=document.querySelector("#expansion-status");if(!panel)return;
@@ -366,6 +375,8 @@ function serveGuest(guest,index) {
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
   state.happy=clamp(state.happy+2+(customer.id==="vip"?2:0),0,100);
+  const stars=state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2;
+  addReview(customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":customer.id==="vip"?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
   state.guests.splice(index,1);renderMenu();
   if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
   rewardGoals();
@@ -384,10 +395,10 @@ function gameLoop(now) {
         guest.timer-=dt;guest.patience-=dt;
         if(guest.timer<=0){
           const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
-          if(!canCook(dish)){guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;state.happy=clamp(state.happy-5,0,100);}
+          if(!canCook(dish)){guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;state.happy=clamp(state.happy-5,0,100);addReview("The kitchen ran out of ingredients for my order.",2);}
           else {consumeIngredients(dish);guest.phase="preparing";guest.timer=dish.prep/(1+staffCount("cook")*.35);}
         }
-        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
+        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);addReview("The wait was too long. I left without ordering.",2);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
       }else if(guest.phase==="preparing"){
         guest.timer-=dt;guest.patience-=dt*.6;
         if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
