@@ -615,7 +615,8 @@ function drawFriendFloor(things,expanded){
  for(let sum=0;sum<cols+rows-1;sum++)for(let c=0;c<cols;c++){const r=sum-c;if(r<0||r>=rows)continue;const [x,y]=point(c,r);ctx.beginPath();ctx.moveTo(x,y-th/2);ctx.lineTo(x+tw/2,y);ctx.lineTo(x,y+th/2);ctx.lineTo(x-tw/2,y);ctx.closePath();ctx.fillStyle=(c+r)%2?"#e3d4bd":"#eadcc8";ctx.fill();ctx.strokeStyle="#d3c2a9";ctx.stroke();}
  for(const [id,c,r] of things){if(c<0||r<0||c>=cols||r>=rows)continue;const [x,y]=point(c,r),def=catalog.find(item=>item[0]===id);ctx.fillStyle="#6d574233";ctx.beginPath();ctx.ellipse(x,y+5,tw*.23,th*.23,0,0,Math.PI*2);ctx.fill();ctx.font="20px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"•",x,y-4);}
 }
-\nasync function refreshFriends(){
+
+async function refreshFriends(){
   const target=document.querySelector("#friends");if(!target)return;
   if(!cloudPlayer){target.innerHTML='<p class="muted">Sign in to build your restaurant circle.</p>';return;}
   try{
