@@ -559,7 +559,7 @@ function showAccount(){
 async function cloudSave(){
   if(!cloudPlayer||cloudBusy)return;
   cloudBusy=true;
-  try{await api("/api/save",{method:"PUT",body:JSON.stringify({save:{...state,guests:[]}})});accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());}
+  try{const data=await api("/api/save",{method:"PUT",body:JSON.stringify({save:{...state,guests:[]},version:cloudVersion})});cloudVersion=data.version;accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());}
   catch(error){accountMessage("Cloud save paused: "+error.message);}
   finally{cloudBusy=false;}
 }
