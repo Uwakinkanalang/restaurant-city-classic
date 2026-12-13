@@ -228,7 +228,7 @@ function progressContracts(guest,dish,payment,customer){
   renderContracts();
 }
 const guestNames=["Avery","Jordan","Casey","Riley","Morgan","Taylor","Jamie","Cameron","Quinn","Skyler","Alex","Parker","Drew","Rowan","Sage"];
-let lastOrderKey="";
+let lastOrderKey=null;
 function renderOrders(){
   const panel=document.querySelector("#order-board");if(!panel)return;
   const key=state.guests.map(g=>[g.name,g.order,g.phase,Math.ceil(g.timer),Math.ceil(g.patience)].join(":")).join("|");
