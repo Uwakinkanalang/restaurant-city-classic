@@ -464,7 +464,7 @@ function spawnGuest() {
   const path=findGuestPath(seat[0],seat[1]);if(!path)return;
   const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
   if(!choices.length)return;
-  const featured=dailySpecial();const order=featured&&Math.random()<0.4?featured:(choices[Math.floor(Math.random()*choices.length)]||recipes[0]);
+  const featured=dailySpecial();const order=featured&&choices.some(recipe=>recipe.id===featured.id)&&Math.random()<0.4?featured:(choices[Math.floor(Math.random()*choices.length)]||recipes[0]);
   const availableCustomers=customerTypes.filter(type=>state.level>=type.unlock);
   const customer=availableCustomers[Math.floor(Math.random()*availableCustomers.length)]||customerTypes[0];
   state.guests.push({
