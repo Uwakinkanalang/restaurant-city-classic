@@ -2,7 +2,8 @@ const canvas = document.querySelector("#floor");
 const ctx = canvas.getContext("2d");
 const WIDTH = 900, HEIGHT = 600, COLS = 12, ROWS = 8, TILE = 62, OX = 78, OY = 48;
 const DAY_LENGTH = 120;
-const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27}];
+const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75}];
+const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,needs:{flour:2,strawberry:2}}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat"],
@@ -20,14 +21,15 @@ const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false,
-  staff: [], menu: ["burger","salad"],
+  staff: [], menu: ["burger","salad"], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
 });
 let state;
 try {
   const stored = JSON.parse(localStorage.getItem("rc-save") || "{}");
-  state = { ...fresh(), ...stored, guests: [] };
+  state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, guests: [] };
+  state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];
 } catch { state = fresh(); }
 const item = id => catalog.find(entry => entry[0] === id);
 const center = (col,row) => [OX + col*TILE + TILE/2, OY + row*TILE + TILE/2];
@@ -123,9 +125,18 @@ function renderStaff() {
   panel.querySelectorAll("[data-hire]").forEach(button=>button.addEventListener("click",()=>hireStaff(button.dataset.hire)));
   const roster=document.querySelector("#roster"); if(roster)roster.textContent=state.staff.length?state.staff.map((x,i)=>staffRoles.find(r=>r.id===x.role).emoji+' '+staffRoles.find(r=>r.id===x.role).name+' '+(i+1)).join(" · "):"No employees yet. Hire a cook to prepare meals.");
 }
+function canCook(recipe){return Object.entries(recipe.needs).every(([id,qty])=>(state.inventory[id]||0)>=qty);}
+function renderPantry(){
+  const panel=document.querySelector("#pantry");if(!panel)return;
+  panel.innerHTML=ingredients.map(ing=>{const stock=state.inventory[ing.id]||0;return '<div class="pantry-row"><span>'+ing.emoji+' <b>'+ing.name+'</b><small>'+stock+' in stock</small></span><button data-stock="'+ing.id+'">Buy 5 · '+money(ing.price)+'</button></div>';}).join("");
+  panel.querySelectorAll("[data-stock]").forEach(btn=>btn.addEventListener("click",()=>buyIngredient(btn.dataset.stock)));
+}
+function buyIngredient(id){const ing=ingredients.find(x=>x.id===id);if(!ing)return;if(state.coins<ing.price){toast("Not enough coins to restock "+ing.name+".");return;}state.coins-=ing.price;state.inventory[id]=(state.inventory[id]||0)+5;renderPantry();renderStats();save();toast("Restocked 5 "+ing.name+".");}
+function consumeIngredients(recipe){for(const [id,qty] of Object.entries(recipe.needs))state.inventory[id]-=qty;renderPantry();}
 function renderMenu() {
   const panel=document.querySelector("#menu"); if(!panel)return;
   panel.innerHTML=recipes.map(r=>'<button class="recipe '+(state.menu.includes(r.id)?"active":"")+'" data-recipe="'+r.id+'"><span>'+r.emoji+'</span><b>'+r.name+'</b><small>'+money(r.price)+' · '+r.prep+'s</small></button>').join("");
+  panel.querySelectorAll(".recipe").forEach(btn=>{const recipe=recipes.find(r=>r.id===btn.dataset.recipe);if(recipe&&!canCook(recipe)){btn.classList.add("out-of-stock");btn.title="Out of ingredients";}});
   panel.querySelectorAll("[data-recipe]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.recipe;if(state.menu.includes(id)){if(state.menu.length===1){toast("Keep at least one dish on the menu.");return;}state.menu=state.menu.filter(x=>x!==id);}else state.menu.push(id);renderMenu();save();}));
 }
 function hireStaff(roleId) {
@@ -206,7 +217,7 @@ document.querySelector("#rename").addEventListener("click",()=>{
   if(name?.trim()){state.name=name.trim().slice(0,26);renderStats();save();}
 });
 document.querySelector("#reset").addEventListener("click",()=>{
-  if(confirm("Reset all restaurant progress?")){state=fresh();renderShop();renderMenu();renderStaff();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
+  if(confirm("Reset all restaurant progress?")){state=fresh();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
 addEventListener("keydown",event=>{if(event.key==="Escape"&&state.placing){state.placing=false;renderShop();drawFloor();}});
 function freeTable() {
@@ -220,7 +231,8 @@ function spawnGuest() {
   if(!kitchen||!table||state.guests.length>=8) return;
   const slot=state.guests.filter(g=>g.tableX===table[1]&&g.tableY===table[2]).length;
   const offset=slot===0?-0.22:0.22;
-  const choices=recipes.filter(r=>state.menu.includes(r.id));
+  const choices=recipes.filter(r=>state.menu.includes(r.id)&&canCook(r));
+  if(!choices.length)return;
   const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
   state.guests.push({
     x:-0.8,y:4.6,targetX:table[1]+0.5+offset,targetY:table[2]+0.5,
@@ -236,7 +248,7 @@ function moveGuest(guest,dt) {
 }
 function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
-  const payment=dish.price-dish.cost;
+  const payment=dish.price;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep++;
   state.happy=clamp(state.happy+2,0,100);
@@ -257,8 +269,9 @@ function gameLoop(now) {
       }else if(guest.phase==="waiting"){
         guest.timer-=dt;guest.patience-=dt;
         if(guest.timer<=0){
-          if(staffCount("cook")>0){const dish=recipes.find(r=>r.id===guest.order)||recipes[0];guest.phase="preparing";guest.timer=dish.prep/(1+staffCount("cook")*.35);}
-          else {guest.phase="preparing";guest.timer=(recipes.find(r=>r.id===guest.order)?.prep||6)*1.7;}
+          const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
+          if(!canCook(dish)){guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;state.happy=clamp(state.happy-5,0,100);}
+          else {consumeIngredients(dish);guest.phase="preparing";guest.timer=dish.prep/(1+staffCount("cook")*.35);}
         }
         if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
       }else if(guest.phase==="preparing"){
@@ -280,5 +293,5 @@ function gameLoop(now) {
   }
   drawFloor();renderStats();requestAnimationFrame(gameLoop);
 }
-renderShop();renderMenu();renderStaff();renderStats();drawFloor();requestAnimationFrame(gameLoop);
+renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();requestAnimationFrame(gameLoop);
 addEventListener("beforeunload",save);
