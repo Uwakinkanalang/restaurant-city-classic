@@ -442,7 +442,7 @@ function availableSeat(table){
   }else{
     seats=state.things.filter(t=>t[0]==="chair"&&Math.abs(t[1]-table[1])+Math.abs(t[2]-table[2])===1).map(t=>[t[1],t[2]]);
   }
-  return seats.find(([x,y])=>!state.guests.some(g=>g.tableX===table[1]&&g.tableY===table[2]&&g.seatX===x&&g.seatY===y));
+  return seats.find(([x,y])=>!state.guests.some(g=>g.seatX===x&&g.seatY===y));
 }
 function freeTable() {
   const tables=state.things.filter(t=>["table","sofa"].includes(t[0]));
