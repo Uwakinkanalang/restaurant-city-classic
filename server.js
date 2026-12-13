@@ -124,6 +124,32 @@ async function route(req,res,url) {
       if(!result.rows.length)return json(res,404,{error:"That friend request is no longer available."});
       return json(res,200,{ok:true,message:"Friend request accepted."});
     }
+    if(url.pathname==="/api/gifts" && req.method==="GET"){
+      if(!player)return json(res,401,{error:"Sign in to open your gift box."});
+      const gifts=await pool.query("SELECT g.id,g.ingredient_id,g.quantity,g.created_at,p.username FROM rc_gifts g JOIN rc_players p ON p.id=g.sender_id WHERE g.receiver_id=$1 AND g.status='pending' ORDER BY g.created_at DESC LIMIT 20",[player.id]);
+      return json(res,200,{gifts:gifts.rows});
+    }
+    if(req.method==="POST" && url.pathname==="/api/gifts"){
+      if(!player)return json(res,401,{error:"Sign in to send gifts."});
+      const data=await body(req,8000),receiverId=Number(data.receiverId),ingredientId=String(data.ingredientId||""),quantity=Number(data.quantity);
+      const validIngredients=new Set(["bread","meat","cheese","tomato","lettuce","flour","strawberry","pasta","garlic","basil","fish","potato","banana","mango"]);
+      if(!Number.isSafeInteger(receiverId)||receiverId<1||receiverId===Number(player.id))return json(res,400,{error:"Choose a valid friend."});
+      if(!validIngredients.has(ingredientId))return json(res,400,{error:"That ingredient cannot be gifted."});
+      if(!Number.isInteger(quantity)||quantity<1||quantity>5)return json(res,400,{error:"Gift quantity must be between 1 and 5."});
+      const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,receiverId]);
+      if(!friend.rows.length)return json(res,403,{error:"You can send gifts to friends only."});
+      const sent=await pool.query("SELECT count(*)::int AS total FROM rc_gifts WHERE sender_id=$1 AND created_at>now()-interval '1 day'",[player.id]);
+      if(sent.rows[0].total>=5)return json(res,429,{error:"Daily gift limit reached. Try again tomorrow."});
+      await pool.query("INSERT INTO rc_gifts(sender_id,receiver_id,ingredient_id,quantity) VALUES($1,$2,$3,$4)",[player.id,receiverId,ingredientId,quantity]);
+      return json(res,200,{ok:true,message:"Ingredient gift sent!"});
+    }
+    if(req.method==="POST" && url.pathname==="/api/gifts/claim"){
+      if(!player)return json(res,401,{error:"Sign in to claim gifts."});
+      const data=await body(req,8000),giftId=Number(data.giftId);
+      const result=await pool.query("UPDATE rc_gifts SET status='claimed',claimed_at=now() WHERE id=$1 AND receiver_id=$2 AND status='pending' RETURNING ingredient_id,quantity",[giftId,player.id]);
+      if(!result.rows.length)return json(res,404,{error:"That gift has already been claimed or is unavailable."});
+      return json(res,200,{ok:true,gift:result.rows[0]});
+    }
     if(url.pathname.startsWith("/api/guestbook/") && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to view guestbooks."});
       const ownerId=Number(url.pathname.slice("/api/guestbook/".length));
