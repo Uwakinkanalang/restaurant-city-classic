@@ -667,6 +667,7 @@ async function accountAction(mode){
   }catch(error){accountMessage(error.message);}
 }
 document.querySelector("#account-discord")?.addEventListener("click",()=>{location.href="/api/discord/start";});
+document.querySelector("#account-discord-link")?.addEventListener("click",()=>{location.href="/api/discord/start";});
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
 document.querySelector("#account-register")?.addEventListener("click",()=>accountAction("register"));
 document.querySelector("#cloud-load")?.addEventListener("click",()=>loadCloudSave().catch(e=>accountMessage(e.message)));
