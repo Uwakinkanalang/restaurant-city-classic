@@ -167,7 +167,7 @@ function hireStaff(roleId) {
   renderStaff();renderStats();save();toast("Hired a new "+role.name+"!");
 }
 function staffCount(role){return state.staff.filter(x=>x.role===role).length;}
-let lastReviewKey="";
+let lastReviewKey=null;
 function addReview(text,stars){
   state.reviews.unshift({text,stars,day:state.day});state.reviews=state.reviews.slice(0,4);lastReviewKey="";
 }
