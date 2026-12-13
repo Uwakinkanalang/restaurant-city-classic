@@ -251,7 +251,7 @@ document.querySelector("#rename").addEventListener("click",()=>{
   if(name?.trim()){state.name=name.trim().slice(0,26);renderStats();save();}
 });
 document.querySelector("#reset").addEventListener("click",()=>{
-  if(confirm("Reset all restaurant progress?")){state=fresh();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
+  if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
 addEventListener("keydown",event=>{if(event.key==="Escape"&&state.placing){state.placing=false;renderShop();drawFloor();}});
 function freeTable() {
