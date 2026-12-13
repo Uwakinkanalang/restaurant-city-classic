@@ -140,7 +140,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, guest arrival, order completion and customer reviews, account registration, cloud sync and sign-in.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cloud sync and sign-in.");
 } catch (error) {
   console.error(error);
   console.error(output);
