@@ -20,6 +20,9 @@ if (!recipeSource || !catalogSource || !ingredientSource) throw new Error("Could
 
 const recipeIds = [...recipeSource.matchAll(/\{id:"([^"]+)"/g)].map(match => match[1]);
 if (new Set(recipeIds).size !== recipeIds.length) throw new Error("Recipe IDs must be unique.");
+const priceSource = game.match(/prices:\{([^}]+)\}/)?.[1] || "";
+const pricedRecipes = new Set([...priceSource.matchAll(/([a-z]+):\d+/g)].map(match => match[1]));
+for (const id of recipeIds) if (!pricedRecipes.has(id)) throw new Error("Recipe is missing a default menu price: " + id);
 
 const catalogIds = new Set([...catalogSource.matchAll(/\["([^"]+)",\s*"[^"]+"/g)].map(match => match[1]));
 const ingredientIds = new Set([...ingredientSource.matchAll(/\{id:"([^"]+)"/g)].map(match => match[1]));
