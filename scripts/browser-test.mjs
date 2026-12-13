@@ -209,11 +209,8 @@ try {
   await visitorPage.locator("#account-register").click();
   await visitorPage.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
   await visitorPage.locator("#friend-username").fill(username);
-  const previousFriendStatus=await visitorPage.locator("#account-status").textContent();
   await visitorPage.locator("#friend-add-button").click();
-  await visitorPage.waitForFunction(previous=>{const status=document.querySelector("#account-status")?.textContent||"";return status!==previous&&status.length>0;},previousFriendStatus,{timeout:10000});
-  const friendRequestStatus=await visitorPage.locator("#account-status").textContent();
-  assert.match(friendRequestStatus,/Friend request sent/i,"friend request should succeed: "+friendRequestStatus);
+  await visitorPage.waitForFunction(async username=>{const response=await fetch("/api/friends");const data=await response.json();return data.outgoing?.some(friend=>friend.username===username)||data.friends?.some(friend=>friend.username===username);},username,{timeout:10000});
   await page.evaluate(()=>refreshFriends());
   await page.locator("#friends [data-accept-friend]").waitFor({state:"visible",timeout:10000});
   await page.locator("#friends [data-accept-friend]").click();
