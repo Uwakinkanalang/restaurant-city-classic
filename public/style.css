@@ -82,3 +82,9 @@
 
 :where(button,input,select,textarea,canvas,[tabindex]):focus-visible{outline:3px solid #b96f54;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.recent-visits{margin-top:12px;padding:10px 12px;background:#fffaf2;border:1px solid #eadfce;border-radius:9px}
+.recent-visits>b{font-size:12px}
+.recent-visit{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eee5d8}
+.recent-visit:last-child{border-bottom:0}
+.recent-visit span{font-size:11px;color:#725b48}
+.recent-visit small{font-size:9px;letter-spacing:0;color:#9a846d;text-align:right}
