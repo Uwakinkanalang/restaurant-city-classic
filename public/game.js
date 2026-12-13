@@ -259,13 +259,16 @@ function renderStats() {
     coins:state.coins.toLocaleString(), rep:state.rep, level:state.level, rating:(Math.min(5,Math.max(1,state.happy/25+Math.min(1,state.rep/100)))).toFixed(1)+" ★",
     served:state.served, waiting:state.guests.filter(g=>g.phase==="waiting").length,
     earned:money(state.dayEarned), happy:state.happy+"%", name:state.name,
-    day:"DAY "+state.day, guests:state.guests.length?state.guests.length+" guests in your restaurant":"Waiting for your first guests",
+    day:"DAY "+state.day, guests:state.guests.length?state.guests.length+" guests in your restaurant":"Waiting for your first guests", "open-status":state.paused?"Ⅱ SERVICE PAUSED":"● OPEN FOR BUSINESS",
     pause:state.paused?"▶ Resume":"Ⅱ Pause", "sell-mode":state.sellMode?"Cancel selling":"Sell furniture", "move-mode":state.moveMode?"Cancel moving":"Move furniture"
   };
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();
+  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();renderDayMeter();
+}
+function renderDayMeter(){
+  const fill=document.querySelector("#day-progress");if(fill)fill.style.width=Math.min(100,state.clock/DAY_LENGTH*100)+"%";
 }
 function renderExpansion(){
   const panel=document.querySelector("#expansion-status");if(!panel)return;
