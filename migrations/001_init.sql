@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS rc_players (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS rc_players_username_unique_idx ON rc_players(lower(username));
 CREATE TABLE IF NOT EXISTS rc_sessions (
   token_hash TEXT PRIMARY KEY,
   player_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
