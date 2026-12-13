@@ -56,11 +56,18 @@ async function route(req,res,url) {
       if(url.pathname==="/api/register"){
         if(username.length<2) return json(res,400,{error:"Choose a username with at least 2 characters."});
         const salt=randomBytes(16).toString("hex"), derived=await scrypt(password,salt,64);
+        const client=await pool.connect();
         try {
-          const inserted=await pool.query("INSERT INTO rc_players(email,username,password_hash) VALUES($1,$2,$3) RETURNING id,email,username",[email,username,salt+":"+Buffer.from(derived).toString("hex")]);
+          await client.query("BEGIN");
+          const inserted=await client.query("INSERT INTO rc_players(email,username,password_hash) VALUES($1,$2,$3) RETURNING id,email,username",[email,username,salt+":"+Buffer.from(derived).toString("hex")]);
           player=inserted.rows[0];
-          await pool.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data) VALUES($1,'The Cozy Spoon',1,1250,12,'{}'::jsonb)",[player.id]);
-        } catch(e) { if(e.code==="23505") return json(res,409,{error:"That email or username is already in use."}); throw e; }
+          await client.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data) VALUES($1,'The Cozy Spoon',1,1250,12,'{}'::jsonb)",[player.id]);
+          await client.query("COMMIT");
+        } catch(e) {
+          await client.query("ROLLBACK");
+          if(e.code==="23505") return json(res,409,{error:"That email or username is already in use."});
+          throw e;
+        } finally { client.release(); }
       } else {
         const found=await pool.query("SELECT id,email,username,password_hash FROM rc_players WHERE email=$1",[email]);
         if(!found.rows.length) return json(res,401,{error:"Email or password is incorrect."});
