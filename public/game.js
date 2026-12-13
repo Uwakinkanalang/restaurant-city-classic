@@ -666,12 +666,12 @@ async function refreshGifts(){
 }
 document.querySelector("#gift-inbox")?.addEventListener("click",async event=>{
  const button=event.target.closest("[data-claim-gift]");if(!button)return;
- try{const result=await api("/api/gifts/claim",{method:"POST",body:JSON.stringify({giftId:Number(button.dataset.claimGift)})});const gift=result.gift;state.inventory[gift.ingredient_id]=(state.inventory[gift.ingredient_id]||0)+Number(gift.quantity);renderPantry();save();accountMessage("Gift claimed: "+gift.ingredient_id+" ×"+gift.quantity);refreshGifts();}
+ try{const result=await api("/api/gifts/claim",{method:"POST",body:JSON.stringify({giftId:Number(button.dataset.claimGift)})});const gift=result.gift;cloudVersion=result.version;state.inventory[gift.ingredient_id]=(state.inventory[gift.ingredient_id]||0)+Number(gift.quantity);renderPantry();save();accountMessage("Gift claimed: "+gift.ingredient_id+" ×"+gift.quantity);refreshGifts();}
  catch(error){accountMessage(error.message);}
 });
 document.querySelector("#friend-visit")?.addEventListener("click",async event=>{
  const giftButton=event.target.closest("#gift-send");
- if(giftButton){const owner=Number(giftButton.dataset.owner),ingredientId=document.querySelector("#gift-ingredient")?.value,quantity=Number(document.querySelector("#gift-quantity")?.value||1);try{const result=await api("/api/gifts",{method:"POST",body:JSON.stringify({receiverId:owner,ingredientId,quantity})});accountMessage(result.message);}catch(error){accountMessage(error.message);}return;}
+ if(giftButton){const owner=Number(giftButton.dataset.owner),ingredientId=document.querySelector("#gift-ingredient")?.value,quantity=Number(document.querySelector("#gift-quantity")?.value||1);try{const result=await api("/api/gifts",{method:"POST",body:JSON.stringify({receiverId:owner,ingredientId,quantity})});cloudVersion=result.version;state.inventory[ingredientId]=Math.max(0,(state.inventory[ingredientId]||0)-quantity);renderPantry();save();accountMessage(result.message);}catch(error){accountMessage(error.message);}return;}
  const button=event.target.closest("#guestbook-post");if(!button)return;
  const owner=Number(button.dataset.owner),input=document.querySelector("#guestbook-message"),message=input?.value.trim();if(!message)return;
  try{const result=await api("/api/guestbook/"+owner,{method:"POST",body:JSON.stringify({message})});accountMessage(result.message);input.value="";const data=await api("/api/guestbook/"+owner);document.querySelector("#guestbook-entries").innerHTML=renderGuestbookEntries(data.entries);}
