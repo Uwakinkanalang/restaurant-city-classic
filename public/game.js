@@ -237,7 +237,7 @@ function renderReviews(){
   const key=state.reviews.map(r=>r.text+r.stars).join("|");if(key===lastReviewKey)return;lastReviewKey=key;
   panel.innerHTML=state.reviews.length?state.reviews.slice(0,4).map(r=>{const stars=clamp(Math.floor(Number(r.stars)||1),1,5),day=Math.max(1,Math.floor(Number(r.day)||1));return '<div class="review"><span>'+("★".repeat(stars))+'<i>'+("☆".repeat(5-stars))+'</i></span><p>'+escapeHtml(r.text||"A guest enjoyed their visit.")+'</p><small>DAY '+day+'</small></div>';}).join(""):'<p class="muted">Your first customer review will appear here.</p>';
 }
-const milestones=[{id:"serve10",count:10,title:"Neighborhood Favorite",reward:300},{id:"serve25",count:25,title:"Local Hotspot",reward:650},{id:"serve50",count:50,title:"City Sensation",reward:1400},{id:"serve100",count:100,title:"Restaurant Legend",reward:3000}];
+const milestones=[{id:"serve10",count:10,title:"Neighborhood Favorite",reward:300},{id:"serve25",count:25,title:"Local Hotspot",reward:650},{id:"serve50",count:50,title:"City Sensation",reward:1400},{id:"serve100",count:100,title:"Restaurant Legend",reward:3000},{id:"serve250",count:250,title:"Regional Favorite",reward:6000},{id:"serve500",count:500,title:"National Favorite",reward:12000},{id:"serve1000",count:1000,title:"World-Class Restaurant",reward:25000}];
 const contractDefinitions=[
   {id:"burger",title:"Burger Rush",detail:"Serve 3 Classic Burgers",goal:3,reward:350},
   {id:"salad",title:"Fresh & Green",detail:"Serve 2 Garden Salads",goal:2,reward:300},
