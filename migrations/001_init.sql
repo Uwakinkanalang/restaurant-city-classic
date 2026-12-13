@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS rc_sessions (
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS rc_guestbook_owner_idx ON rc_guestbook_entries(owner_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS rc_sessions_player_idx ON rc_sessions(player_id);
 CREATE TABLE IF NOT EXISTS rc_saves (
   player_id BIGINT PRIMARY KEY REFERENCES rc_players(id) ON DELETE CASCADE,
@@ -53,4 +52,5 @@ CREATE TABLE IF NOT EXISTS rc_guestbook_entries (
   message TEXT NOT NULL CHECK(length(message) BETWEEN 1 AND 180),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX IF NOT EXISTS rc_guestbook_owner_idx ON rc_guestbook_entries(owner_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS rc_guestbook_owner_idx ON rc_guestbook_entries(owner_id,created_at DESC);
