@@ -31,6 +31,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 950 } });
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
 
   await page.goto(base, { waitUntil: "networkidle" });
   assert.equal(await page.title(), "Restaurant City Classic");
@@ -39,11 +40,22 @@ try {
   await page.locator("#floor").waitFor({ state: "visible" });
 
   await page.locator("#pause").click();
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("rc-save") || "{}").paused === true);
-  assert.match(await page.locator("#pause").textContent(), /Resume/);
+  await page.waitForTimeout(150);
+  let pauseState = await page.evaluate(() => ({
+    button: document.querySelector("#pause")?.textContent,
+    status: document.querySelector("#open-status")?.textContent,
+    saved: JSON.parse(localStorage.getItem("rc-save") || "{}").paused
+  }));
+  assert.equal(pauseState.saved, true, "pause click should persist paused state: " + JSON.stringify(pauseState) + " page errors: " + pageErrors.join(" | "));
+  assert.match(pauseState.button, /Resume/);
   await page.locator("#pause").click();
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem("rc-save") || "{}").paused === false);
-  assert.match(await page.locator("#pause").textContent(), /Pause/);
+  await page.waitForTimeout(150);
+  pauseState = await page.evaluate(() => ({
+    button: document.querySelector("#pause")?.textContent,
+    saved: JSON.parse(localStorage.getItem("rc-save") || "{}").paused
+  }));
+  assert.equal(pauseState.saved, false, "resume click should persist running state: " + JSON.stringify(pauseState));
+  assert.match(pauseState.button, /Pause/);
 
   await page.locator('#menu [data-price-up="burger"]').click();
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
