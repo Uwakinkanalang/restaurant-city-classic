@@ -7,6 +7,20 @@ on:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rc_test
+          POSTGRES_PASSWORD: rc_test_password
+          POSTGRES_DB: restaurant_city_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rc_test -d restaurant_city_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,3 +36,4 @@ jobs:
           node --check scripts/smoke-test.mjs
           node scripts/validate-game.mjs
           npm test
+          DATABASE_URL=postgresql://rc_test:rc_test_password@localhost:5432/restaurant_city_test npm run test:integration
