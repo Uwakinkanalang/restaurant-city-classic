@@ -30,13 +30,15 @@ const fresh = () => ({
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, expanded:false,
   staff: [], menu: ["burger","salad"], achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
-  guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
+  guests: [], clock: 0, goalPaid: false, decorGoalPaid: false,
+  contracts:{day:1,progress:{},claimed:[]}
 });
 let state;
 try {
   const stored = JSON.parse(localStorage.getItem("rc-save") || "{}");
   state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, guests: [] };
   state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
+  state.contracts={day:state.day,progress:{},claimed:[],...(stored.contracts||{}),progress:{...(stored.contracts?.progress||{})},claimed:Array.isArray(stored.contracts?.claimed)?stored.contracts.claimed:[]};
 } catch { state = fresh(); }
 const item = id => catalog.find(entry => entry[0] === id);
 const center = (col,row) => [OX + col*TILE + TILE/2, OY + row*TILE + TILE/2];
@@ -177,6 +179,45 @@ function renderReviews(){
   panel.innerHTML=state.reviews.length?state.reviews.map(r=>'<div class="review"><span>'+("★".repeat(r.stars))+'<i>'+("☆".repeat(5-r.stars))+'</i></span><p>'+r.text+'</p><small>DAY '+r.day+'</small></div>').join(""):'<p class="muted">Your first customer review will appear here.</p>';
 }
 const milestones=[{id:"serve10",count:10,title:"Neighborhood Favorite",reward:300},{id:"serve25",count:25,title:"Local Hotspot",reward:650},{id:"serve50",count:50,title:"City Sensation",reward:1400},{id:"serve100",count:100,title:"Restaurant Legend",reward:3000}];
+const contractDefinitions=[
+  {id:"burger",title:"Burger Rush",detail:"Serve 3 Classic Burgers",goal:3,reward:350},
+  {id:"salad",title:"Fresh & Green",detail:"Serve 2 Garden Salads",goal:2,reward:300},
+  {id:"pizza",title:"Pizza Party",detail:"Serve 2 Cheese Pizzas",goal:2,reward:450},
+  {id:"cake",title:"Sweet Success",detail:"Serve 2 Strawberry Cakes",goal:2,reward:400},
+  {id:"revenue",title:"Busy Till",detail:"Earn ¢600 from orders",goal:600,reward:350},
+  {id:"vip",title:"Special Guests",detail:"Serve 2 VIP or critic guests",goal:2,reward:500},
+  {id:"service",title:"Full House",detail:"Serve 5 guests",goal:5,reward:300}
+];
+function dailyContracts(){
+  if(!state.contracts||state.contracts.day!==state.day)state.contracts={day:state.day,progress:{},claimed:[]};
+  const start=(state.day*3)%contractDefinitions.length;
+  return [0,1,2].map(offset=>contractDefinitions[(start+offset)%contractDefinitions.length]);
+}
+let lastContractKey="";
+function renderContracts(){
+  const panel=document.querySelector("#contracts");if(!panel)return;
+  const list=dailyContracts();
+  const key=state.day+":"+list.map(q=>q.id+":"+(state.contracts.progress[q.id]||0)+":"+(state.contracts.claimed.includes(q.id)?1:0)).join("|");
+  if(key===lastContractKey)return;lastContractKey=key;
+  panel.innerHTML=list.map(q=>{
+    const progress=Math.min(q.goal,state.contracts.progress[q.id]||0),done=progress>=q.goal,claimed=state.contracts.claimed.includes(q.id);
+    return '<div class="contract '+(claimed?"claimed":done?"complete":"")+'"><div class="contract-top"><b>'+q.title+'</b><small>'+(claimed?"REWARDED":done?"COMPLETE":money(q.reward))+'</small></div><p>'+q.detail+'</p><div class="contract-track"><span style="width:'+(progress/q.goal*100)+'%"></span></div><small class="contract-count">'+progress+' / '+q.goal+'</small></div>';
+  }).join("");
+}
+function progressContracts(guest,dish,payment,customer){
+  const increments={ [dish.id]:1, revenue:payment, service:1 };
+  if(["vip","critic","foodie"].includes(customer.id))increments.vip=1;
+  for(const q of dailyContracts()){
+    const next=Math.min(q.goal,(state.contracts.progress[q.id]||0)+(increments[q.id]||0));
+    state.contracts.progress[q.id]=next;
+    if(next>=q.goal&&!state.contracts.claimed.includes(q.id)){
+      state.contracts.claimed.push(q.id);state.coins+=q.reward;
+      toast("Daily contract complete: "+q.title+" · +"+money(q.reward));
+    }
+  }
+  lastContractKey="";
+  renderContracts();
+}
 let lastAchievementKey="";
 function awardMilestones(){
   for(const m of milestones){if(state.served>=m.count&&!state.achievements.includes(m.id)){state.achievements.push(m.id);state.coins+=m.reward;toast("Achievement: "+m.title+" · +"+money(m.reward));}}
@@ -198,7 +239,7 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();renderExpansion();renderReviews();
+  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();
 }
 function renderExpansion(){
   const panel=document.querySelector("#expansion-status");if(!panel)return;
@@ -233,6 +274,7 @@ function finishDay() {
   if(state.coins<0){state.coins=0;state.happy=clamp(state.happy-10,0,100);wageMessage=" Staff wages were short; happiness dropped.";}
   else if(wages)wageMessage=" Staff wages paid: "+money(wages)+".";
   state.day++;
+  state.contracts={day:state.day,progress:{},claimed:[]};lastContractKey="";
   state.dayEarned=0; state.dayServed=0; state.dayDecor=0;
   state.goalPaid=false; state.decorGoalPaid=false;
   state.happy=clamp(state.happy+5+staffCount("cleaner")*3,0,100);
@@ -295,14 +337,14 @@ document.querySelector("#import-save")?.addEventListener("change",async event=>{
   try{
     const imported=JSON.parse(await file.text());
     if(!imported||!Array.isArray(imported.things)||!Number.isFinite(Number(imported.coins)))throw new Error("This file is not a valid restaurant backup.");
-    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],guests:[],paused:false,placing:false};
+    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false};
     if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
     updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Restaurant backup restored.");
   }catch(error){toast(error.message||"Could not restore that backup.");}
   event.target.value="";
 });
 document.querySelector("#reset").addEventListener("click",()=>{
-  if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
+  if(confirm("Reset all restaurant progress?")){state=fresh();lastContractKey="";COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
 addEventListener("keydown",event=>{if(event.key==="Escape"&&(state.placing||state.sellMode)){state.placing=false;state.sellMode=false;renderShop();renderStats();drawFloor();}});
 function availableSeat(table){
@@ -374,6 +416,7 @@ function serveGuest(guest,index) {
   const payment=dish.price+customer.tip;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
+  progressContracts(guest,dish,payment,customer);
   state.happy=clamp(state.happy+2+(customer.id==="vip"?2:0),0,100);
   const stars=state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2;
   addReview(customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":customer.id==="vip"?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
