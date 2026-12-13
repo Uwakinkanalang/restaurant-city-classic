@@ -81,9 +81,13 @@ function drawFloor() {
     ctx.lineWidth = 1;
   }
 }
+let lastGoalKey = "";
 function renderGoals() {
   const panel = [...document.querySelectorAll("aside .panel")].find(el => el.textContent.includes("Daily goals"));
   if (!panel) return;
+  const goalKey = [state.day,state.dayServed,state.dayDecor,state.goalPaid,state.decorGoalPaid].join(":");
+  if (goalKey === lastGoalKey) return;
+  lastGoalKey = goalKey;
   panel.innerHTML = '<small>SMALL STEPS, BIG DREAMS</small><h2>Daily goals</h2>' +
     '<p>Serve 5 guests <b>'+Math.min(state.dayServed,5)+'/5</b></p>' +
     '<div style="height:7px;background:#eee5d8;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,state.dayServed/5*100)+'%;background:#d9785d"></div></div>' +
