@@ -99,6 +99,7 @@ async function route(req,res,url) {
       await pool.query("DELETE FROM rc_sessions WHERE expires_at<=now()");
       const token=randomBytes(32).toString("base64url");
       await pool.query("INSERT INTO rc_sessions(token_hash,player_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hash(token),player.id]);
+      await pool.query("UPDATE rc_players SET last_seen_at=now() WHERE id=$1",[player.id]);
       return json(res,200,{player},{ "set-cookie":"rc_session="+encodeURIComponent(token)+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000" });
     }
     if(req.method==="POST" && url.pathname==="/api/logout"){
