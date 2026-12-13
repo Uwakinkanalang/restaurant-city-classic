@@ -27,7 +27,7 @@ const catalog = [
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
-  name: "The Cozy Spoon", selected: "table", placing: false, paused: false, expanded:false,
+  name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, expanded:false,
   staff: [], menu: ["burger","salad"], achievements:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
@@ -184,7 +184,7 @@ function renderStats() {
     served:state.served, waiting:state.guests.filter(g=>g.phase==="waiting").length,
     earned:money(state.dayEarned), happy:state.happy+"%", name:state.name,
     day:"DAY "+state.day, guests:state.guests.length?state.guests.length+" guests in your restaurant":"Waiting for your first guests",
-    pause:state.paused?"▶ Resume":"Ⅱ Pause"
+    pause:state.paused?"▶ Resume":"Ⅱ Pause", sellMode:state.sellMode?"Cancel selling":"Sell furniture"
   };
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
@@ -238,6 +238,13 @@ function rewardGoals() {
     state.decorGoalPaid=true; state.coins+=150; toast("Daily decorating goal complete! +¢150");
   }
 }
+function sellAt(col,row){
+  const index=state.things.findIndex(t=>t[1]===col&&t[2]===row);
+  if(index<0){toast("There is no furniture on that tile.");return;}
+  const [id]=state.things[index],def=item(id);state.things.splice(index,1);
+  const refund=Math.floor(def[3]*.5);state.coins+=refund;state.sellMode=false;
+  renderShop();renderStats();drawFloor();save();toast("Sold "+def[1]+" for "+money(refund)+".");
+}
 function place(col,row) {
   if(col<0||col>=COLS||row<0||row>=ROWS) return;
   if(state.things.some(t=>t[1]===col&&t[2]===row)){toast("That tile is occupied.");return;}
@@ -249,14 +256,16 @@ function place(col,row) {
   rewardGoals(); renderShop(); renderStats(); drawFloor(); save();
 }
 canvas.addEventListener("click",event=>{
-  if(!state.placing) return;
+  if(!state.placing&&!state.sellMode) return;
   const rect=canvas.getBoundingClientRect();
   const sx=(event.clientX-rect.left)*WIDTH/rect.width;
   const sy=(event.clientY-rect.top)*HEIGHT/rect.height;
   const dx=(sx-ISO_CX)/(ISO_W/2),dy=(sy-ISO_TOP)/(ISO_H/2);
   const col=Math.floor((dx+dy)/2),row=Math.floor((dy-dx)/2);
+  if(state.sellMode){sellAt(col,row);return;}
   place(col,row);
 });
+document.querySelector("#sell-mode")?.addEventListener("click",()=>{state.sellMode=!state.sellMode;state.placing=false;renderStats();drawFloor();toast(state.sellMode?"Click furniture to sell it for half its price.":"Furniture selling cancelled.");});
 document.querySelector("#pause").addEventListener("click",()=>{
   state.paused=!state.paused; renderStats(); save();
 });
