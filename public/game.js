@@ -206,10 +206,10 @@ function gameLoop(now) {
         if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
       }else if(guest.phase==="eating"){
         guest.timer-=dt;
-        if(guest.timer<=0){guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
+        if(guest.timer<=0){guest.phase="leaving";guest.completed=true;guest.targetX=-1;guest.targetY=4.6;}
       }else if(guest.phase==="leaving"){
         if(moveGuest(guest,dt)){
-          if(guest.timer===0){serveGuest(guest,i);}
+          if(guest.completed){serveGuest(guest,i);}
           else state.guests.splice(i,1);
         }
       }
