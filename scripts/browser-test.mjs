@@ -69,12 +69,16 @@ try {
   const plantButton=page.locator('#shop [data-id="plant"]');
   await plantButton.click();
   assert.ok(await plantButton.evaluate(node=>node.classList.contains("active")), "plant should become the selected build item");
+  const selectedState=await page.evaluate(()=>({selected:state.selected,placing:state.placing,coins:state.coins}));
+  assert.equal(selectedState.selected,"plant","selected furniture should update game state");
+  assert.equal(selectedState.placing,true,"selecting furniture should enter placement mode");
   const floor = page.locator("#floor");
   const floorBounds = await floor.boundingBox();
   const targetX=floorBounds.x+522*floorBounds.width/900,targetY=floorBounds.y+344*floorBounds.height/600;
   await page.mouse.click(targetX,targetY);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
-  assert.ok(saved.things.some(thing => thing[0] === "plant" && thing[1] === 9 && thing[2] === 5), "floor click should place selected furniture; bounds="+JSON.stringify(floorBounds)+" active="+await plantButton.evaluate(node=>node.className)+" furniture="+JSON.stringify(saved.things));
+  const floorState=await page.evaluate(()=>({selected:state.selected,placing:state.placing,things:state.things}));
+  assert.ok(saved.things.some(thing => thing[0] === "plant" && thing[1] === 9 && thing[2] === 5), "floor click should place selected furniture; bounds="+JSON.stringify(floorBounds)+" active="+await plantButton.evaluate(node=>node.className)+" saved="+JSON.stringify(saved.things)+" live="+JSON.stringify(floorState)+" pageErrors="+pageErrors.join(" | "));
 
   await page.locator("#order-board .order-row").first().waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, undefined, { timeout: 45000 });
