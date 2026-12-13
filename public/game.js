@@ -21,7 +21,7 @@ const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false,
-  staff: [], menu: ["burger","salad"], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
+  staff: [], menu: ["burger","salad"], achievements:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
 });
@@ -29,7 +29,7 @@ let state;
 try {
   const stored = JSON.parse(localStorage.getItem("rc-save") || "{}");
   state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, guests: [] };
-  state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];
+  state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];
 } catch { state = fresh(); }
 const item = id => catalog.find(entry => entry[0] === id);
 const center = (col,row) => [OX + col*TILE + TILE/2, OY + row*TILE + TILE/2];
@@ -147,6 +147,17 @@ function hireStaff(roleId) {
   renderStaff();renderStats();save();toast("Hired a new "+role.name+"!");
 }
 function staffCount(role){return state.staff.filter(x=>x.role===role).length;}
+const milestones=[{id:"serve10",count:10,title:"Neighborhood Favorite",reward:300},{id:"serve25",count:25,title:"Local Hotspot",reward:650},{id:"serve50",count:50,title:"City Sensation",reward:1400},{id:"serve100",count:100,title:"Restaurant Legend",reward:3000}];
+let lastAchievementKey="";
+function awardMilestones(){
+  for(const m of milestones){if(state.served>=m.count&&!state.achievements.includes(m.id)){state.achievements.push(m.id);state.coins+=m.reward;toast("Achievement: "+m.title+" · +"+money(m.reward));}}
+}
+function renderAchievements(){
+  const panel=document.querySelector("#achievements");if(!panel)return;
+  const key=milestones.map(m=>state.achievements.includes(m.id)?"1":"0").join("");
+  if(key===lastAchievementKey)return;lastAchievementKey=key;
+  panel.innerHTML=milestones.map(m=>'<div class="achievement '+(state.achievements.includes(m.id)?"earned":"")+'"><span>'+(state.achievements.includes(m.id)?"🏆":"🔒")+'</span><div><b>'+m.title+'</b><small>Serve '+m.count+' guests · Reward '+money(m.reward)+'</small></div></div>').join("");
+}
 function renderStats() {
   const values = {
     coins:state.coins.toLocaleString(), rep:state.rep, level:state.level,
@@ -158,7 +169,7 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();
+  renderGoals();renderAchievements();
 }
 function renderShop() {
   document.querySelector("#shop").innerHTML = catalog.map(def =>
@@ -250,7 +261,7 @@ function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
   const payment=dish.price;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
-  state.served++;state.dayServed++;state.rep++;
+  state.served++;state.dayServed++;state.rep++;awardMilestones();
   state.happy=clamp(state.happy+2,0,100);
   state.guests.splice(index,1);renderMenu();
   if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
