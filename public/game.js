@@ -406,8 +406,8 @@ function freeTable() {
   return tables.find(table=>availableSeat(table));
 }
 const colors=["#d98d70","#71918a","#8c82a9","#d1a24f","#8d9c72"];
-function findGuestPath(targetX,targetY){
-  const start=[0,4],goal=[targetX,targetY],queue=[start],came=new Map(),key=(x,y)=>x+","+y;
+function findGuestPath(targetX,targetY,startX=0,startY=4){
+  const start=[startX,startY],goal=[targetX,targetY],queue=[start],came=new Map(),key=(x,y)=>x+","+y;
   came.set(key(start[0],start[1]),null);
   const blocked=(x,y)=>state.things.some(t=>t[1]===x&&t[2]===y)&&!(x===goal[0]&&y===goal[1]);
   let found=false;
@@ -443,13 +443,18 @@ function spawnGuest() {
     patience:customer.patience+(staffCount("waiter")?10:0),color:colors[Math.floor(Math.random()*colors.length)]
   });
 }
+function sendGuestAway(guest,completed=false){
+  guest.phase="leaving";guest.completed=completed;guest.targetX=-1;guest.targetY=4.6;
+  const sx=clamp(Math.floor(guest.x),0,COLS-1),sy=clamp(Math.floor(guest.y),0,ROWS-1);
+  guest.path=findGuestPath(0,4,sx,sy);guest.pathIndex=0;
+}
 function moveGuest(guest,dt) {
   const step=2.1*dt;
-  if(guest.phase==="arriving"&&Array.isArray(guest.path)){
+  if((guest.phase==="arriving"||guest.phase==="leaving")&&Array.isArray(guest.path)){
     const waypoint=guest.path[guest.pathIndex];
     if(!waypoint)return true;
     const dx=waypoint[0]-guest.x,dy=waypoint[1]-guest.y,distance=Math.hypot(dx,dy);
-    if(distance<=step){guest.x=waypoint[0];guest.y=waypoint[1];guest.pathIndex++;return guest.pathIndex>=guest.path.length?true:false;}
+    if(distance<=step){guest.x=waypoint[0];guest.y=waypoint[1];guest.pathIndex++;if(guest.pathIndex>=guest.path.length){if(guest.phase==="leaving"){guest.path=null;return false;}return true;}return false;}
     guest.x+=dx/distance*step;guest.y+=dy/distance*step;return false;
   }
   const dx=guest.targetX-guest.x,dy=guest.targetY-guest.y,distance=Math.hypot(dx,dy);
@@ -485,17 +490,17 @@ function gameLoop(now) {
         guest.timer-=dt;guest.patience-=dt;
         if(guest.timer<=0){
           const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
-          if(!canCook(dish)){guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;state.happy=clamp(state.happy-5,0,100);addReview("The kitchen ran out of ingredients for my order.",2);}
+          if(!canCook(dish)){sendGuestAway(guest);state.happy=clamp(state.happy-5,0,100);addReview("The kitchen ran out of ingredients for my order.",2);}
           else {consumeIngredients(dish);guest.phase="preparing";guest.timer=dish.prep/(1+staffCount("cook")*.35);}
         }
-        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);addReview("The wait was too long. I left without ordering.",2);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
+        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);addReview("The wait was too long. I left without ordering.",2);sendGuestAway(guest);}
       }else if(guest.phase==="preparing"){
         guest.timer-=dt;guest.patience-=dt*.6;
-        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
+        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);sendGuestAway(guest);}
         else if(guest.timer<=0){guest.phase="eating";guest.timer=5+Math.random()*3;}
       }else if(guest.phase==="eating"){
         guest.timer-=dt;
-        if(guest.timer<=0){guest.phase="leaving";guest.completed=true;guest.targetX=-1;guest.targetY=4.6;}
+        if(guest.timer<=0){sendGuestAway(guest,true);}
       }else if(guest.phase==="leaving"){
         if(moveGuest(guest,dt)){
           if(guest.completed){serveGuest(guest,i);}
