@@ -34,6 +34,7 @@ jobs:
           node --check server.js
           node --check scripts/migrate.js
           node --check scripts/smoke-test.mjs
+          node --check scripts/integration-test.mjs
           node scripts/validate-game.mjs
           npm test
           DATABASE_URL=postgresql://rc_test:rc_test_password@localhost:5432/restaurant_city_test npm run test:integration
