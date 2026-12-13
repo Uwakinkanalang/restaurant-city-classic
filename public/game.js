@@ -579,7 +579,7 @@ addEventListener("beforeunload",save);
 
 
 // Cloud account and cross-device save support.
-let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudDirty=false, cloudVersion=null, cloudRetryCount=0, cloudConflict=false;
+let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudDirty=false, cloudInFlight=null, cloudVersion=null, cloudRetryCount=0, cloudConflict=false;
 const accountStatus=document.querySelector("#account-status");
 function accountMessage(message){if(accountStatus)accountStatus.textContent=message;}
 async function api(path,options={}) {
@@ -596,28 +596,37 @@ function showAccount(){
 }
 async function cloudSave(){
   if(!cloudPlayer||cloudConflict)return;
-  if(cloudBusy){cloudDirty=true;return;}
+  if(cloudBusy){
+    cloudDirty=true;
+    if(cloudInFlight)await cloudInFlight;
+    if(cloudDirty&&cloudPlayer&&!cloudConflict){clearTimeout(cloudSaveTimer);return cloudSave();}
+    return;
+  }
   cloudBusy=true;cloudDirty=false;
   const snapshot=JSON.stringify({...state,guests:[]});
-  try{
-    const data=await api("/api/save",{method:"PUT",body:JSON.stringify({save:JSON.parse(snapshot),version:cloudVersion})});
-    cloudVersion=data.version;cloudRetryCount=0;
-    accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());
-  }catch(error){
-    if(error.message.includes("another device")){
-      cloudDirty=false;cloudConflict=true;
-      accountMessage("Cloud save paused because another device has newer progress. Load the latest cloud save before syncing again.");
-    }else{
-      cloudDirty=true;cloudRetryCount++;
-      accountMessage("Cloud save will retry automatically: "+error.message);
+  const operation=(async()=>{
+    try{
+      const data=await api("/api/save",{method:"PUT",body:JSON.stringify({save:JSON.parse(snapshot),version:cloudVersion})});
+      cloudVersion=data.version;cloudRetryCount=0;
+      accountMessage("Cloud save synced · "+new Date().toLocaleTimeString());
+    }catch(error){
+      if(error.message.includes("another device")){
+        cloudDirty=false;cloudConflict=true;
+        accountMessage("Cloud save paused because another device has newer progress. Load the latest cloud save before syncing again.");
+      }else{
+        cloudDirty=true;cloudRetryCount++;
+        accountMessage("Cloud save will retry automatically: "+error.message);
+      }
+    }finally{
+      cloudBusy=false;cloudInFlight=null;
+      if(cloudDirty&&cloudPlayer&&!cloudConflict){
+        const delay=Math.min(30000,1000*Math.pow(2,Math.min(cloudRetryCount,5)));
+        clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,delay);
+      }
     }
-  }finally{
-    cloudBusy=false;
-    if(cloudDirty&&cloudPlayer&&!cloudConflict){
-      const delay=Math.min(30000,1000*Math.pow(2,Math.min(cloudRetryCount,5)));
-      clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,delay);
-    }
-  }
+  })();
+  cloudInFlight=operation;
+  return operation;
 }
 const localSave=save;
 save=function(){
