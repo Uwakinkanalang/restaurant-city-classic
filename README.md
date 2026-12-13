@@ -44,6 +44,14 @@ Open http://localhost:8080. The app can still be played without a database using
 - Local save recovery sanitizes malformed values, and customer seats are reserved globally so two guests cannot use the same chair or sofa spot.
 - Railway deploys the Dockerfile and reads the Neon connection from the `DATABASE_URL` environment variable.
 
+## Discord integration
+
+- Discord OAuth2 account linking uses `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, and the exact callback URL in `DISCORD_REDIRECT_URI`.
+- Barracks server discovery uses `DISCORD_BOT_TOKEN` and `DISCORD_GUILD_ID`. The bot must have the Server Members intent enabled and access to the target guild.
+- Level-up channel announcements can use `DISCORD_GAME_WEBHOOK_URL`.
+- Barracks-Bot read-only commands use `DISCORD_BOT_API_SECRET`; set the same long random secret in the game service and bot service, plus `GAME_API_URL` on the bot.
+- OAuth links a Discord identity to one restaurant account. It does not grant access to a user's private Discord Friends list; supported community discovery is based on linked members of the configured Barracks server.
+
 ## Validation
 
 GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection, then starts an isolated PostgreSQL service to exercise registration, cloud-save conflicts, friend requests, guestbooks, restaurant visits, one-time gift claims and the leaderboard. A Playwright browser run also checks visible keyboard focus, reduced-motion controls, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and the team-builder quest, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cross-device cloud restore, leaderboard ranking, 390px mobile and 768px tablet viewport overflow checks, friend requests with live online presence, walking around a friend's restaurant with keyboard/touch controls and a mobile overflow check, guestbook posts, ingredient gifting/claiming, recent visitor activity and return navigation.
