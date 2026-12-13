@@ -27,7 +27,8 @@ const catalog = [
   ["fountain","Garden fountain","⛲",1200,"decor",7],
   ["jukebox","Retro jukebox","🎶",1450,"decor",8],
   ["flowerbed","Flower bed","🌷",1650,"decor",9],
-  ["fireplace","Grand fireplace","🔥",2200,"decor",10]
+  ["fireplace","Grand fireplace","🔥",2200,"decor",10],
+  ["coffeeMachine","Espresso machine","☕",1050,"kitchen",7]
 ];
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
