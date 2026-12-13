@@ -10,7 +10,7 @@ const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 8080);
 const root = resolve(process.cwd(), "public");
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
-const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml" };
+const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml", ".json":"application/json; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml" };
 const rate = new Map();
 const securityHeaders = { "x-content-type-options":"nosniff", "x-frame-options":"DENY", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
 const json = (res, status, data, extra={}) => { res.writeHead(status, { ...securityHeaders, "content-type":"application/json; charset=utf-8", "cache-control":"no-store", ...extra }); res.end(JSON.stringify(data)); };
