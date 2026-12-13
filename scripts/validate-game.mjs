@@ -1,0 +1,38 @@
+import { readFile } from "node:fs/promises";
+
+const [html, game] = await Promise.all([
+  readFile("public/index.html", "utf8"),
+  readFile("public/game.js", "utf8")
+]);
+
+const selectors = new Set([
+  ...[...game.matchAll(/document\.querySelector\(["'`]#([\w-]+)/g)].map(match => match[1]),
+  ...[...game.matchAll(/document\.getElementById\(["'`]([\w-]+)/g)].map(match => match[1])
+]);
+const dynamicIds = new Set(["game-toast"]);
+const missing = [...selectors].filter(id => !dynamicIds.has(id) && !html.includes(`id="${id}"`));
+if (missing.length) throw new Error("Game references missing HTML IDs: " + missing.join(", "));
+
+const recipeSource = game.match(/const recipes = \[(.*?)\];/s)?.[1];
+const catalogSource = game.match(/const catalog = \[(.*?)\n\];/s)?.[1];
+const ingredientSource = game.match(/const ingredients = \[(.*?)\];/s)?.[1];
+if (!recipeSource || !catalogSource || !ingredientSource) throw new Error("Could not inspect game content tables.");
+
+const recipeIds = [...recipeSource.matchAll(/\{id:"([^"]+)"/g)].map(match => match[1]);
+if (new Set(recipeIds).size !== recipeIds.length) throw new Error("Recipe IDs must be unique.");
+
+const catalogIds = new Set([...catalogSource.matchAll(/\["([^"]+)",\s*"[^"]+"/g)].map(match => match[1]));
+const ingredientIds = new Set([...ingredientSource.matchAll(/\{id:"([^"]+)"/g)].map(match => match[1]));
+for (const match of recipeSource.matchAll(/station:"([^"]+)"/g)) {
+  if (!catalogIds.has(match[1])) throw new Error("Recipe uses an unknown kitchen station: " + match[1]);
+}
+for (const match of recipeSource.matchAll(/needs:\{([^}]+)\}/g)) {
+  for (const item of match[1].matchAll(/([a-z]+):\d+/g)) {
+    if (!ingredientIds.has(item[1])) throw new Error("Recipe uses an unknown ingredient: " + item[1]);
+  }
+}
+
+if (!html.includes('src="/game.js"') || !html.includes('href="/style.css"')) {
+  throw new Error("HTML must load the game script and stylesheet.");
+}
+console.log("Game validation passed: HTML hooks, recipes, stations and ingredients.");
