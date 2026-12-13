@@ -4,7 +4,7 @@ An original browser-based restaurant management and decorating game inspired by 
 
 ## Run locally
 
-Requires Node.js 20+ and PostgreSQL.
+Requires Node.js 22+ and PostgreSQL.
 
 ```sh
 npm install
@@ -18,9 +18,9 @@ Open http://localhost:8080. The app can still be played without a database using
 - Build an isometric restaurant with tables, chairs, kitchen stations and decorations.
 - Place, move and sell furniture; moving highlights the selected item and selling returns half the purchase price.
 - Seat guests, route them around furniture, take orders, prepare meals and collect payment.
-- Manage a menu of nine recipes, ingredient stock and the stations required to cook each dish.
+- Manage nine recipes, including espresso and strawberry waffles, ingredient stock and the stations required to cook each dish. A rotating daily featured dish attracts more orders and pays a bonus.
 - Set individual dish prices, view estimated margins, and balance order revenue against guest happiness.
-- Unlock the oven, fryer and blender as the restaurant levels up.
+- Unlock the oven, fryer, blender and espresso machine as the restaurant levels up.
 - Welcome regulars, food critics, VIPs, family groups and celebrity guests, each with different patience and tip behavior. Guest traffic scales with restaurant progress.
 - Track live customer orders, service status, daily progress and a changing restaurant star rating.
 - Hire and dismiss cooks, waiters and cleaners; staff provide service bonuses and receive daily wages.
@@ -36,7 +36,7 @@ Open http://localhost:8080. The app can still be played without a database using
 
 - Node.js HTTP server with PostgreSQL via `pg`.
 - Repeatable, idempotent SQL migration in `migrations/001_init.sql` (`npm run migrate`).
-- `rc_players`, `rc_sessions`, `rc_saves`, `rc_friendships`, and `rc_restaurant_visits` tables.
+- `rc_players`, `rc_sessions`, `rc_saves`, `rc_friendships`, `rc_restaurant_visits`, `rc_guestbook_entries`, and `rc_gifts` tables.
 - HttpOnly session cookies, 30-day sessions, scrypt password hashes, parameterized SQL, request-size checks and basic per-IP API throttling.
 - Railway deploys the Dockerfile and reads the Neon connection from the `DATABASE_URL` environment variable.
 
