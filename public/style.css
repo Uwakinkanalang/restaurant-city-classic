@@ -7,3 +7,4 @@
 .item.locked{opacity:.45;filter:grayscale(.8);cursor:not-allowed;background:#f2eee7}
 .staff-actions{display:flex;gap:5px;align-items:center}.staff-actions button{font-size:10px;padding:8px}.staff-actions button[data-fire]{background:#fff6f2;color:#a45c4b;border-color:#ecd7cf}
 .save-actions{display:flex;gap:7px;flex-wrap:wrap}.save-actions button{font-size:11px}
+.recipe.needs-station{border-style:dashed;background:#f8f3ea}
