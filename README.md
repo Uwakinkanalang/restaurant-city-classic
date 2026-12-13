@@ -39,6 +39,7 @@ Open http://localhost:8080. The app can still be played without a database using
 - `rc_players`, `rc_sessions`, `rc_saves`, `rc_friendships`, `rc_restaurant_visits`, `rc_guestbook_entries`, and `rc_gifts` tables.
 - HttpOnly session cookies, 30-day sessions, salted scrypt password hashes, atomic account creation, parameterized SQL and request-size checks.
 - Dedicated sign-in/registration throttling plus general API throttling, a bounded rate-limit cache, and a strict Content Security Policy with security headers.
+- PostgreSQL connections and migrations explicitly use `sslmode=verify-full` when normalizing legacy SSL aliases.
 - Cloud saves validate furniture placement, duplicate tiles, staff, inventory and customer reviews; version checks protect against overwriting another device's progress.
 - Local save recovery sanitizes malformed values, and customer seats are reserved globally so two guests cannot use the same chair or sofa spot.
 - Railway deploys the Dockerfile and reads the Neon connection from the `DATABASE_URL` environment variable.
