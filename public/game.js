@@ -606,7 +606,16 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&am
 })();
 
 
-async function refreshFriends(){
+
+function drawFriendFloor(things,expanded){
+ const canvas=document.querySelector("#friend-floor");if(!canvas)return;
+ const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,cols=expanded?16:12,rows=expanded?10:8,tw=expanded?34:42,th=expanded?18:22,cx=w/2-(cols-rows)*tw/4,top=62;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle="#f1e6d5";ctx.fillRect(0,0,w,h);
+ const point=(c,r)=>[cx+(c-r)*tw/2,top+(c+r)*th/2];
+ for(let sum=0;sum<cols+rows-1;sum++)for(let c=0;c<cols;c++){const r=sum-c;if(r<0||r>=rows)continue;const [x,y]=point(c,r);ctx.beginPath();ctx.moveTo(x,y-th/2);ctx.lineTo(x+tw/2,y);ctx.lineTo(x,y+th/2);ctx.lineTo(x-tw/2,y);ctx.closePath();ctx.fillStyle=(c+r)%2?"#e3d4bd":"#eadcc8";ctx.fill();ctx.strokeStyle="#d3c2a9";ctx.stroke();}
+ for(const [id,c,r] of things){if(c<0||r<0||c>=cols||r>=rows)continue;const [x,y]=point(c,r),def=catalog.find(item=>item[0]===id);ctx.fillStyle="#6d574233";ctx.beginPath();ctx.ellipse(x,y+5,tw*.23,th*.23,0,0,Math.PI*2);ctx.fill();ctx.font="20px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"•",x,y-4);}
+}
+\nasync function refreshFriends(){
   const target=document.querySelector("#friends");if(!target)return;
   if(!cloudPlayer){target.innerHTML='<p class="muted">Sign in to build your restaurant circle.</p>';return;}
   try{
@@ -629,7 +638,7 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
     const data=await api("/api/visit/"+Number(visit.dataset.visitFriend)),r=data.restaurant,box=document.querySelector("#friend-visit");
     const counts={};for(const t of r.things||[])counts[t[0]]=(counts[t[0]]||0)+1;
     const labels=Object.entries(counts).map(([id,count])=>{const def=catalog.find(x=>x[0]===id);return '<span class="visit-item">'+escapeHtml(def?.[2]||"🏠")+' '+escapeHtml(def?.[1]||id)+' ×'+count+'</span>';}).join("");
-    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div>';
+    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><canvas id="friend-floor" width="600" height="390" aria-label="Friend restaurant floor preview"></canvas><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div>';drawFriendFloor(r.things||[],!!r.expanded);
   }catch(error){accountMessage(error.message);}}
 });
 if(cloudPlayer)refreshFriends();
