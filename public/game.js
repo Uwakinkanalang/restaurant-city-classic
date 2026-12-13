@@ -207,7 +207,7 @@ function addReview(text,stars){
 function renderReviews(){
   const panel=document.querySelector("#reviews");if(!panel)return;
   const key=state.reviews.map(r=>r.text+r.stars).join("|");if(key===lastReviewKey)return;lastReviewKey=key;
-  panel.innerHTML=state.reviews.length?state.reviews.map(r=>'<div class="review"><span>'+("★".repeat(r.stars))+'<i>'+("☆".repeat(5-r.stars))+'</i></span><p>'+r.text+'</p><small>DAY '+r.day+'</small></div>').join(""):'<p class="muted">Your first customer review will appear here.</p>';
+  panel.innerHTML=state.reviews.length?state.reviews.slice(0,4).map(r=>{const stars=clamp(Math.floor(Number(r.stars)||1),1,5),day=Math.max(1,Math.floor(Number(r.day)||1));return '<div class="review"><span>'+("★".repeat(stars))+'<i>'+("☆".repeat(5-stars))+'</i></span><p>'+escapeHtml(r.text||"A guest enjoyed their visit.")+'</p><small>DAY '+day+'</small></div>';}).join(""):'<p class="muted">Your first customer review will appear here.</p>';
 }
 const milestones=[{id:"serve10",count:10,title:"Neighborhood Favorite",reward:300},{id:"serve25",count:25,title:"Local Hotspot",reward:650},{id:"serve50",count:50,title:"City Sensation",reward:1400},{id:"serve100",count:100,title:"Restaurant Legend",reward:3000}];
 const contractDefinitions=[
