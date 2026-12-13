@@ -128,6 +128,7 @@ try {
   let cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
   assert.equal(cloud.save.served,saved.served,"account registration should upload local gameplay progress");
   assert.ok(cloud.save.things.some(thing=>thing[0]==="plant"),"cloud save should include placed furniture");
+  assert.ok(cloud.save.staff.some(employee=>employee.role==="cook"),"cloud save should include hired staff");
 
   await page.locator("#account-logout").click();
   await page.locator("#account-form").waitFor({state:"visible"});
