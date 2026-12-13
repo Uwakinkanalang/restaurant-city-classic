@@ -19,6 +19,8 @@ try{
   assert.equal(home.headers.get("x-content-type-options"),"nosniff");
   assert.equal(home.headers.get("x-frame-options"),"DENY");
   assert.match(home.headers.get("content-security-policy")||"",/default-src 'self'/);
+  assert.match(home.headers.get("content-security-policy")||"",/https:\/\/fonts\.googleapis\.com/);
+  assert.match(home.headers.get("content-security-policy")||"",/font-src 'self' https:\/\/fonts\.gstatic\.com/);
   assert.equal(home.headers.get("cross-origin-opener-policy"),"same-origin");
   const html=await home.text();
   assert.match(html,/Restaurant City/);
