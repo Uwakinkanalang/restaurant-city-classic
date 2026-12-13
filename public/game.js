@@ -148,7 +148,6 @@ function renderStats() {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
   renderGoals();
-  renderStaff();
 }
 function renderShop() {
   document.querySelector("#shop").innerHTML = catalog.map(def =>
@@ -167,7 +166,7 @@ function finishDay() {
   state.day++;
   state.dayEarned=0; state.dayServed=0; state.dayDecor=0;
   state.goalPaid=false; state.decorGoalPaid=false;
-  state.happy=clamp(state.happy+5,0,100);
+  state.happy=clamp(state.happy+5+staffCount("cleaner")*3,0,100);
   toast("A new day begins! Your daily goals have refreshed.");
   save();
 }
