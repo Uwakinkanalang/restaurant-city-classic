@@ -60,6 +60,11 @@ async function playerFor(req) {
   if(player)await pool.query("UPDATE rc_players SET last_seen_at=now() WHERE id=$1 AND (last_seen_at IS NULL OR last_seen_at<now()-interval '30 seconds')",[player.id]);
   return player;
 }
+function redirect(res, location, cookies=[]) { res.writeHead(302,{...securityHeaders,"location":location,"cache-control":"no-store","set-cookie":cookies});res.end(); }
+function discordConfigReady(){return !!(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI);}
+async function discordRequest(path,options={}){const response=await fetch("https://discord.com/api/v10"+path,options);const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||"Discord request failed.");return data;}
+async function notifyGameChannel(content){const hook=process.env.DISCORD_GAME_WEBHOOK_URL;if(!hook)return;try{await fetch(hook,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});}catch(error){console.warn("Discord game notification failed:",error.message);}}
+
 async function route(req,res,url) {
   if (url.pathname === "/health") {
     if (pool) await pool.query("SELECT 1");
@@ -68,6 +73,39 @@ async function route(req,res,url) {
   if (url.pathname.startsWith("/api/")) {
     if (!pool) return json(res,503,{error:"Cloud saves are not configured yet."});
     if (limited(req,res)) return;
+    if(url.pathname==="/api/discord/start"&&req.method==="GET"){
+      if(!discordConfigReady())return json(res,503,{error:"Discord sign-in is not configured yet."});
+      const state=randomBytes(24).toString("base64url"),authorize=new URL("https://discord.com/oauth2/authorize");
+      authorize.searchParams.set("client_id",process.env.DISCORD_CLIENT_ID);authorize.searchParams.set("redirect_uri",process.env.DISCORD_REDIRECT_URI);authorize.searchParams.set("response_type","code");authorize.searchParams.set("scope","identify");authorize.searchParams.set("state",state);
+      return redirect(res,authorize.toString(),["rc_discord_state="+state+"; HttpOnly; Secure; SameSite=Lax; Path=/api/discord; Max-Age=600"]);
+    }
+    if(url.pathname==="/api/discord/callback"&&req.method==="GET"){
+      const stateCookie=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("rc_discord_state="))?.slice(17)||"",state=url.searchParams.get("state")||"",code=url.searchParams.get("code");
+      const clearState="rc_discord_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/discord; Max-Age=0";
+      if(!state||!stateCookie||state!==stateCookie||!code)return redirect(res,"/?discord=error",[clearState]);
+      try{
+        const tokenResponse=await fetch("https://discord.com/api/v10/oauth2/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:process.env.DISCORD_CLIENT_ID,client_secret:process.env.DISCORD_CLIENT_SECRET,grant_type:"authorization_code",code,redirect_uri:process.env.DISCORD_REDIRECT_URI})});
+        const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.access_token)throw new Error("Discord authorization could not be completed.");
+        const identity=await discordRequest("/users/@me",{headers:{authorization:"Bearer "+tokenData.access_token}});
+        const discordId=String(identity.id),discordName=String(identity.global_name||identity.username||"Discord Player").slice(0,24),avatar=identity.avatar?("https://cdn.discordapp.com/avatars/"+discordId+"/"+identity.avatar+".png?size=128"):null;
+        const current=await playerFor(req);let player;
+        if(current){
+          const linked=await pool.query("SELECT id FROM rc_players WHERE discord_id=$1",[discordId]);
+          if(linked.rows.length&&String(linked.rows[0].id)!==String(current.id))return redirect(res,"/?discord=already-linked",[clearState]);
+          const updated=await pool.query("UPDATE rc_players SET discord_id=$2,discord_username=$3,discord_avatar=$4,updated_at=now() WHERE id=$1 RETURNING id,email,username",[current.id,discordId,discordName,avatar]);player=updated.rows[0];
+        }else{
+          const found=await pool.query("SELECT id,email,username FROM rc_players WHERE discord_id=$1",[discordId]);
+          if(found.rows.length)player=found.rows[0];
+          else{
+            const suffix=discordId.slice(-5),base=discordName.replace(/[^a-zA-Z0-9_ -]/g,"").trim().slice(0,18)||"Discord Player",username=(base+"-"+suffix).slice(0,24),salt=randomBytes(16).toString("hex"),derived=await scrypt(randomBytes(32).toString("hex"),salt,64),client=await pool.connect();
+            try{await client.query("BEGIN");const inserted=await client.query("INSERT INTO rc_players(email,username,password_hash,discord_id,discord_username,discord_avatar) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,email,username",["discord-"+discordId+"@users.local",username,salt+":"+Buffer.from(derived).toString("hex"),discordId,discordName,avatar]);player=inserted.rows[0];await client.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data) VALUES($1,'The Cozy Spoon',1,1250,12,'{}'::jsonb)",[player.id]);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+          }
+        }
+        await pool.query("DELETE FROM rc_sessions WHERE expires_at<=now()");const session=randomBytes(32).toString("base64url");await pool.query("INSERT INTO rc_sessions(token_hash,player_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[hash(session),player.id]);
+        return redirect(res,"/?discord=connected",["rc_session="+encodeURIComponent(session)+"; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000",clearState]);
+      }catch(error){console.warn("Discord OAuth failed:",error.message);return redirect(res,"/?discord=error",[clearState]);}
+    }
+
     if (req.method==="POST" && (url.pathname==="/api/register" || url.pathname==="/api/login")) {
       if(authLimited(req,res))return;
       const data=await body(req,16000), email=String(data.email||"").trim().toLowerCase(), password=String(data.password||""), username=String(data.username||"").trim().slice(0,24);
@@ -129,14 +167,22 @@ async function route(req,res,url) {
       const level=Math.max(1,Math.min(1000,Math.floor(Number(save.level)))), coins=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.coins)))), reputation=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.rep)||0)));
       const expected=Number(data.version);
       if(!Number.isSafeInteger(expected)||expected<1)return json(res,400,{error:"Cloud save version is missing. Reload your cloud save."});
+      const priorLevel=await pool.query("SELECT level FROM rc_saves WHERE player_id=$1",[player.id]);
       const values=[player.id,String(save.name||"My Restaurant").slice(0,40),level,coins,reputation,JSON.stringify(save),expected];
       let updated=await pool.query("UPDATE rc_saves SET restaurant_name=$2,level=$3,coins=$4,reputation=$5,save_data=$6::jsonb,updated_at=now(),version=version+1 WHERE player_id=$1 AND version=$7 RETURNING version",values);
       if(!updated.rows.length && expected===1){
         updated=await pool.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data,version,updated_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,2,now()) ON CONFLICT(player_id) DO NOTHING RETURNING version",values.slice(0,6));
       }
       if(!updated.rows.length)return json(res,409,{error:"Your cloud save changed on another device. Load the latest cloud save before continuing to sync."});
+      if(priorLevel.rows[0]&&level>Number(priorLevel.rows[0].level))notifyGameChannel("🎉 **"+player.username+"** just reached Restaurant City level **"+level+"**!");
       return json(res,200,{ok:true,version:updated.rows[0].version,savedAt:new Date().toISOString()});
     }
+    if(url.pathname==="/api/discord/community"&&req.method==="GET"){
+      if(!player)return json(res,401,{error:"Sign in first to find Barracks members."});
+      if(!process.env.DISCORD_BOT_TOKEN||!process.env.DISCORD_GUILD_ID)return json(res,503,{error:"Barracks server discovery is not configured yet."});
+      try{const members=await discordRequest("/guilds/"+encodeURIComponent(process.env.DISCORD_GUILD_ID)+"/members?limit=1000",{headers:{authorization:"Bot "+process.env.DISCORD_BOT_TOKEN}});const ids=members.map(member=>String(member.user?.id)).filter(Boolean);if(!ids.length)return json(res,200,{members:[]});const linked=await pool.query("SELECT p.id,p.username,p.discord_id,p.discord_username,p.discord_avatar,s.restaurant_name,s.level,s.reputation,(p.last_seen_at>now()-interval '2 minutes') AS online FROM rc_players p LEFT JOIN rc_saves s ON s.player_id=p.id WHERE p.discord_id=ANY($1::text[]) AND p.id<>$2 ORDER BY p.username LIMIT 100",[ids,player.id]);return json(res,200,{members:linked.rows});}catch(error){console.warn("Discord server member lookup failed:",error.message);return json(res,502,{error:"Could not load Barracks members from Discord."});}
+    }
+
     if(url.pathname==="/api/friends" && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to see your friends."});
       const [friends,incoming,outgoing]=await Promise.all([
