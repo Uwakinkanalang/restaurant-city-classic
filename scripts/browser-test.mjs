@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { chromium } from "playwright";
 
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for browser account tests.");
 const port = 18767;
 const base = "http://127.0.0.1:" + port;
 const child = spawn(process.execPath, ["server.js"], {
-  env: { ...process.env, PORT: String(port), DATABASE_URL: "" },
+  env: { ...process.env, PORT: String(port) },
   stdio: ["ignore", "pipe", "pipe"]
 });
 let output = "";
