@@ -719,7 +719,7 @@ async function refreshFriends(){
   try{
     const data=await api("/api/friends");
     const incoming=data.incoming.map(f=>'<div class="friend-card"><strong>↙ '+escapeHtml(f.username)+'</strong><span>Sent you a friend request</span><br><button data-accept-friend="'+Number(f.id)+'">Accept</button></div>').join("");
-    const friends=data.friends.map(f=>'<div class="friend-card"><strong>♟ '+escapeHtml(f.username)+'</strong><span>'+escapeHtml(f.restaurant_name||"Restaurant")+' · Level '+Number(f.level||1)+' · '+Number(f.reputation||0)+' reputation</span><br><button data-visit-friend="'+Number(f.id)+'">Visit restaurant</button></div>').join("");
+    const friends=data.friends.map(f=>'<div class="friend-card"><strong>♟ '+escapeHtml(f.username)+'</strong><span>'+escapeHtml(f.restaurant_name||"Restaurant")+' · Level '+Number(f.level||1)+' · '+Number(f.reputation||0)+' reputation</span><small class="presence '+(f.online?"online":"offline")+'">'+(f.online?"● Online now":"● Offline")+'</small><br><button data-visit-friend="'+Number(f.id)+'">Visit restaurant</button></div>').join("");
     const outgoing=data.outgoing.map(f=>'<div class="friend-card"><strong>→ '+escapeHtml(f.username)+'</strong><span>Request pending</span></div>').join("");
     target.innerHTML=(incoming||"")+(friends||"")+(outgoing||"")||'<p class="muted">No friends yet. Add a player by username to get started.</p>';
   }catch(error){target.textContent=error.message;}
@@ -740,6 +740,7 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
   }catch(error){accountMessage(error.message);}}
 });
 if(cloudPlayer)refreshFriends();
+setInterval(()=>{if(cloudPlayer)refreshFriends();},30000);
 
 async function refreshGifts(){
  const target=document.querySelector("#gift-inbox");if(!target)return;
