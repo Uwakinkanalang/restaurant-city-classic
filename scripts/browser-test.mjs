@@ -205,6 +205,7 @@ try {
   await page.evaluate(()=>refreshFriends());
   await page.locator("#friends [data-accept-friend]").waitFor({state:"visible",timeout:10000});
   await page.locator("#friends [data-accept-friend]").click();
+  await page.evaluate(()=>refreshFriends());
   await visitorPage.evaluate(()=>refreshFriends());
   await page.locator("#friends .presence.online").waitFor({state:"visible",timeout:10000});
   await visitorPage.locator("#friends .presence.online").waitFor({state:"visible",timeout:10000});
@@ -246,7 +247,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
