@@ -36,13 +36,13 @@ const fresh = () => ({
   staff: [], menu: ["burger","salad"], prices:{burger:95,pizza:125,salad:75,cake:110,pasta:145,fishchips:165,smoothie:135}, achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4,pasta:6,garlic:5,basil:5,fish:4,potato:8,banana:6,mango:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false,
-  contracts:{day:1,progress:{},claimed:[]}
+  contracts:{day:1,progress:{},claimed:[]}, questsClaimed:[]
 });
 let state;
 try {
   const stored = JSON.parse(localStorage.getItem("rc-save") || "{}");
   state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, prices:{...fresh().prices,...(stored.prices||{})}, guests: [] };
-  state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
+  state.questsClaimed=Array.isArray(state.questsClaimed)?state.questsClaimed:[];state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
   state.contracts={day:state.day,progress:{},claimed:[],...(stored.contracts||{}),progress:{...(stored.contracts?.progress||{})},claimed:Array.isArray(stored.contracts?.claimed)?stored.contracts.claimed:[]};
 } catch { state = fresh(); }
 const item = id => catalog.find(entry => entry[0] === id);
@@ -140,6 +140,25 @@ function renderGoals() {
     '<div style="height:7px;background:#eee5d8;border-radius:9px;overflow:hidden"><div style="height:100%;width:'+Math.min(100,state.dayDecor/2*100)+'%;background:#8caa91"></div></div>' +
     '<p class="muted">'+(state.goalPaid?"✓ Guest goal reward claimed · "+money(250):"Reward: ¢250 for serving 5 guests")+'</p>' +
     '<p class="muted">'+(state.decorGoalPaid?"✓ Decor goal reward claimed · "+money(150):"Reward: ¢150 for placing 2 decorations")+'</p>';
+}
+const questList=[
+ {id:"first-service",title:"A Warm Welcome",description:"Serve 10 guests.",goal:10,reward:500,progress:()=>state.served},
+ {id:"decorator",title:"A Place to Call Home",description:"Own 10 decorations.",goal:10,reward:450,progress:()=>state.things.filter(t=>item(t[0])?.[4]==="decor").length},
+ {id:"city-known",title:"Word Around Town",description:"Reach 100 reputation.",goal:100,reward:700,progress:()=>state.rep},
+ {id:"menu-master",title:"Something for Everyone",description:"Reach restaurant level 4.",goal:4,reward:800,progress:()=>state.level},
+ {id:"grand-opening",title:"Room to Grow",description:"Expand your restaurant.",goal:1,reward:1500,progress:()=>state.expanded?1:0},
+ {id:"local-legend",title:"A Local Legend",description:"Serve 50 guests.",goal:50,reward:1800,progress:()=>state.served}
+];
+let lastQuestKey="";
+function renderQuests(){
+ const target=document.querySelector("#quests");if(!target)return;
+ const key=questList.map(q=>q.id+":"+q.progress()+":"+state.questsClaimed.includes(q.id)).join("|");if(key===lastQuestKey)return;lastQuestKey=key;
+ target.innerHTML=questList.map(q=>{const progress=Math.min(q.goal,q.progress()),done=progress>=q.goal,claimed=state.questsClaimed.includes(q.id);return '<div class="quest-row"><div><b>'+q.title+'</b><p>'+q.description+'</p><small>'+progress+'/'+q.goal+' · Reward '+money(q.reward)+'</small></div><button data-quest="'+q.id+'" '+(!done||claimed?'disabled':'')+'>'+(claimed?'Claimed':done?'Claim reward':'In progress')+'</button></div>';}).join("");
+ target.querySelectorAll("[data-quest]").forEach(button=>button.addEventListener("click",()=>claimQuest(button.dataset.quest)));
+}
+function claimQuest(id){
+ const q=questList.find(x=>x.id===id);if(!q||state.questsClaimed.includes(id)||q.progress()<q.goal)return;
+ state.questsClaimed.push(id);state.coins+=q.reward;state.rep+=5;lastQuestKey="";renderStats();save();toast("Quest complete: "+q.title+" · +"+money(q.reward)+" and +5 reputation!");
 }
 function renderStaff() {
   const panel=document.querySelector("#staff"); if(!panel)return;
@@ -266,7 +285,7 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();renderDayMeter();
+  renderGoals();renderAchievements();renderExpansion();renderReviews();renderContracts();renderOrders();renderDayMeter();renderQuests();
 }
 function renderDayMeter(){
   const fill=document.querySelector("#day-progress");if(fill)fill.style.width=Math.min(100,state.clock/DAY_LENGTH*100)+"%";
