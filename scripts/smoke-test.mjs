@@ -24,9 +24,15 @@ try{
   assert.match(html,/leaderboard/);
   const css=await fetch(base+"/style.css");
   assert.equal(css.status,200);
+  const favicon=await fetch(base+"/favicon.svg");
+  assert.equal(favicon.status,200);
+  assert.match(favicon.headers.get("content-type"),/image\/svg\+xml/);
+  assert.match(await favicon.text(),/<svg/);
+  const cloudUnavailable=await fetch(base+"/api/me");
+  assert.equal(cloudUnavailable.status,503,"account APIs should fail clearly without a database");
   const traversal=await fetch(base+"/..%2fserver.js");
   assert.equal(traversal.status,403,"static server must block path traversal");
-  console.log("Smoke tests passed: health, homepage, account UI, stylesheet and path traversal protection.");
+  console.log("Smoke tests passed: health, homepage, account UI, stylesheet, favicon, database fallback and path traversal protection.");
 }finally{
   child.kill("SIGTERM");
 }
