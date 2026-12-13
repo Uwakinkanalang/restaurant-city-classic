@@ -12,7 +12,8 @@ const root = resolve(process.cwd(), "public");
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg", ".svg":"image/svg+xml" };
 const rate = new Map();
-const json = (res, status, data, extra={}) => { res.writeHead(status, { "content-type":"application/json; charset=utf-8", "cache-control":"no-store", ...extra }); res.end(JSON.stringify(data)); };
+const securityHeaders = { "x-content-type-options":"nosniff", "x-frame-options":"DENY", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
+const json = (res, status, data, extra={}) => { res.writeHead(status, { ...securityHeaders, "content-type":"application/json; charset=utf-8", "cache-control":"no-store", ...extra }); res.end(JSON.stringify(data)); };
 const hash = value => createHash("sha256").update(value).digest("hex");
 function limited(req, res) {
   const ip = req.socket.remoteAddress || "unknown", now = Date.now(), old = rate.get(ip) || { count:0, start:now };
@@ -200,7 +201,7 @@ async function route(req,res,url) {
   try { pathname=decodeURIComponent(url.pathname==="/" ? "/index.html" : url.pathname); } catch { return json(res,400,{error:"Invalid path."}); }
   const file=resolve(root,"."+pathname);
   if(file!==root && !file.startsWith(root+sep)) return json(res,403,{error:"Forbidden."});
-  try { const content=await readFile(file); res.writeHead(200,{"content-type":types[extname(file)]||"application/octet-stream","cache-control":"no-cache"}); if(req.method==="HEAD")return res.end(); res.end(content); }
+  try { const content=await readFile(file); res.writeHead(200,{...securityHeaders,"content-type":types[extname(file)]||"application/octet-stream","cache-control":"no-cache"}); if(req.method==="HEAD")return res.end(); res.end(content); }
   catch { res.writeHead(404,{"content-type":"text/plain; charset=utf-8"});res.end("Not found"); }
 }
 http.createServer(async(req,res)=>{
