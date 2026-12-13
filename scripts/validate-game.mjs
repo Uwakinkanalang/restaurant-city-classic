@@ -54,6 +54,9 @@ if (!server.includes('await client.query("BEGIN");') || !server.includes('await 
 if (!server.includes('"content-security-policy"') || !server.includes('"cross-origin-opener-policy"')) {
   throw new Error("HTTP security headers are missing.");
 }
+if (!server.includes("function authLimited(") || !server.includes("if(authLimited(req,res))return;")) {
+  throw new Error("Login and registration routes must have a dedicated attempt limit.");
+}
 if (!server.includes("occupied.add(thing[1]+\",\"+thing[2])")) {
   throw new Error("Cloud saves must reject duplicate furniture tiles.");
 }
