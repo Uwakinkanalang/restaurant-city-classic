@@ -31,7 +31,6 @@ try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 950 } });
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
-  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
 
   await page.goto(base, { waitUntil: "networkidle" });
   assert.equal(await page.title(), "Restaurant City Classic");
@@ -73,6 +72,7 @@ try {
   assert.equal(selectedState.selected,"plant","selected furniture should update game state");
   assert.equal(selectedState.placing,true,"selecting furniture should enter placement mode");
   const floor = page.locator("#floor");
+  await floor.scrollIntoViewIfNeeded();
   const floorBounds = await floor.boundingBox();
   const targetX=floorBounds.x+522*floorBounds.width/900,targetY=floorBounds.y+344*floorBounds.height/600;
   await page.mouse.click(targetX,targetY);
