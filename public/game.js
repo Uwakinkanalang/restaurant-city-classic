@@ -4,13 +4,14 @@ const WIDTH = 900, HEIGHT = 600, TILE = 62, OX = 78, OY = 48;
 let COLS=12,ROWS=8;
 const DAY_LENGTH = 120;
 const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75}];
-const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,needs:{flour:2,strawberry:2}}];
+const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,station:"stove",needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,station:"oven",needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,station:"counter",needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,station:"oven",needs:{flour:2,strawberry:2}}];
 const customerTypes=[{id:"regular",name:"Regular",emoji:"🙂",unlock:1,patience:28,tip:0,rep:1},{id:"foodie",name:"Food critic",emoji:"🍽️",unlock:2,patience:34,tip:18,rep:2},{id:"critic",name:"Restaurant critic",emoji:"🧐",unlock:3,patience:22,tip:35,rep:3},{id:"vip",name:"VIP guest",emoji:"⭐",unlock:4,patience:30,tip:80,rep:5}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat", 1],
   ["chair", "Chair", "🪑", 45, "decor", 1],
   ["stove", "Cooktop", "🍳", 260, "kitchen", 1],
+  ["oven", "Stone oven", "♨️", 480, "kitchen", 2],
   ["counter", "Counter", "🧾", 180, "kitchen", 1],
   ["plant", "Potted plant", "🪴", 80, "decor", 1],
   ["lamp", "Floor lamp", "💡", 95, "decor", 1],
@@ -143,7 +144,8 @@ function fireStaff(roleId){
   const role=staffRoles.find(x=>x.id===roleId);state.staff.splice(index,1);
   renderStaff();renderStats();save();toast("One "+role.name+" has left your team.");
 }
-function canCook(recipe){return Object.entries(recipe.needs).every(([id,qty])=>(state.inventory[id]||0)>=qty);}
+function hasStation(recipe){return state.things.some(t=>t[0]===recipe.station);}
+function canCook(recipe){return hasStation(recipe)&&Object.entries(recipe.needs).every(([id,qty])=>(state.inventory[id]||0)>=qty);}
 function renderPantry(){
   const panel=document.querySelector("#pantry");if(!panel)return;
   panel.innerHTML=ingredients.map(ing=>{const stock=state.inventory[ing.id]||0;return '<div class="pantry-row"><span>'+ing.emoji+' <b>'+ing.name+'</b><small>'+stock+' in stock</small></span><button data-stock="'+ing.id+'">Buy 5 · '+money(ing.price)+'</button></div>';}).join("");
@@ -154,7 +156,7 @@ function consumeIngredients(recipe){for(const [id,qty] of Object.entries(recipe.
 function renderMenu() {
   const panel=document.querySelector("#menu"); if(!panel)return;
   panel.innerHTML=recipes.map(r=>{const locked=state.level<r.unlock;return '<button class="recipe '+(state.menu.includes(r.id)?"active ":"")+(locked?"locked":"")+'" data-recipe="'+r.id+'" '+(locked?"disabled":"")+'><span>'+(locked?"🔒":r.emoji)+'</span><b>'+r.name+'</b><small>'+(locked?"Unlock at level "+r.unlock:money(r.price)+" · "+r.prep+"s")+'</small></button>';}).join("");
-  panel.querySelectorAll(".recipe").forEach(btn=>{const recipe=recipes.find(r=>r.id===btn.dataset.recipe);if(recipe&&!canCook(recipe)){btn.classList.add("out-of-stock");btn.title="Out of ingredients";}});
+  panel.querySelectorAll(".recipe").forEach(btn=>{const recipe=recipes.find(r=>r.id===btn.dataset.recipe);if(recipe&&!hasStation(recipe)){btn.classList.add("needs-station");btn.title="Requires "+(item(recipe.station)?.[1]||recipe.station)+".";}else if(recipe&&!canCook(recipe)){btn.classList.add("out-of-stock");btn.title="Out of ingredients";}});
   panel.querySelectorAll("[data-recipe]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.recipe;const recipe=recipes.find(r=>r.id===id);if(!recipe||state.level<recipe.unlock){toast("Reach level "+(recipe?.unlock||1)+" to unlock this dish.");return;}if(state.menu.includes(id)){if(state.menu.length===1){toast("Keep at least one dish on the menu.");return;}state.menu=state.menu.filter(x=>x!==id);}else state.menu.push(id);renderMenu();save();}));
 }
 function hireStaff(roleId) {
