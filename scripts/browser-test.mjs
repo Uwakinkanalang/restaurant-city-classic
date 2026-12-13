@@ -37,7 +37,7 @@ try {
   assert.equal(await page.title(), "Restaurant City Classic");
   assert.equal(await page.locator("#name").textContent(), "The Cozy Spoon");
   assert.equal(await page.locator("#coins").textContent(), "1,250");
-  assert.ok(await page.locator("#quests .quest-row").count()>=10,"the restaurant should offer ten long-term quests");
+  assert.ok(await page.locator("#quests .quest-row").count()>=12,"the restaurant should offer twelve long-term quests");
   await page.locator("#floor").waitFor({ state: "visible" });
 
   await page.locator("#pause").click();
@@ -132,10 +132,14 @@ try {
   await page.locator('#quests [data-quest="grand-opening"]').click();
   const questReward=await page.evaluate(()=>({claimed:state.questsClaimed.includes("grand-opening"),coins:state.coins,rep:state.rep}));
   assert.deepEqual(questReward,{claimed:true,coins:3500,rep:reputationBeforeQuest+5},"completing the expansion quest should award coins and five reputation");
-  await page.evaluate(()=>{state.level=9;renderMenu();});
+  await page.evaluate(()=>{state.level=9;renderMenu();renderQuests();});
+  await page.locator('#quests [data-quest="chef-de-table"]').click();
+  assert.ok(await page.evaluate(()=>state.questsClaimed.includes("chef-de-table")),"reaching level nine should unlock the Chef de Table quest reward");
   assert.ok(await page.locator('#menu [data-recipe="herbchicken"]').evaluate(node=>!node.classList.contains("locked")),"level nine should unlock herb-roasted chicken");
   assert.ok(await page.locator('#menu [data-recipe="tropicalbowl"]').evaluate(node=>node.classList.contains("locked")),"the tropical fruit bowl should remain locked before level ten");
-  await page.evaluate(()=>{state.level=10;renderMenu();});
+  await page.evaluate(()=>{state.level=10;renderMenu();renderQuests();});
+  await page.locator('#quests [data-quest="tropical-star"]').click();
+  assert.ok(await page.evaluate(()=>state.questsClaimed.includes("tropical-star")),"reaching level ten should unlock the Tropical Star quest reward");
   assert.ok(await page.locator('#menu [data-recipe="tropicalbowl"]').evaluate(node=>!node.classList.contains("locked")),"level ten should unlock the tropical fruit bowl");
   const herbStationBefore=await page.evaluate(()=>hasStation(recipes.find(recipe=>recipe.id==="herbchicken")));
   assert.equal(herbStationBefore,false,"herb-roasted chicken should require an oven station");
@@ -192,7 +196,7 @@ try {
   assert.equal(secondDeviceSave.served,saved.served,"a separate browser device should restore cloud progress");
   assert.equal(secondDeviceSave.expanded,true,"a separate browser device should restore restaurant expansion");
   assert.ok(secondDeviceSave.staff>0,"a separate browser device should restore hired staff");
-  assert.ok(secondDeviceSave.quests.includes("grand-opening"),"a separate browser device should restore claimed quests");
+  assert.ok(secondDeviceSave.quests.includes("grand-opening")&&secondDeviceSave.quests.includes("chef-de-table")&&secondDeviceSave.quests.includes("tropical-star"),"a separate browser device should restore all claimed progression quests");
   await syncContext.close();
 
   await page.evaluate(()=>refreshLeaderboard());
@@ -269,7 +273,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, level-nine and level-ten recipes, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, level-nine and level-ten recipes and quests, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
