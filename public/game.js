@@ -468,7 +468,7 @@ function serveGuest(guest,index) {
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
   progressContracts(guest,dish,payment,customer);
-  state.happy=clamp(state.happy+2+(customer.id==="vip"?2:0),0,100);
+  state.happy=clamp(state.happy+2+(["vip","celebrity"].includes(customer.id)?2:0),0,100);
   const stars=state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2;
   addReview(customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":["vip","celebrity"].includes(customer.id)?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
   state.guests.splice(index,1);renderMenu();
