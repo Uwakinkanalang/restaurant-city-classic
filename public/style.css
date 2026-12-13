@@ -53,3 +53,12 @@
 .guestbook textarea{display:block;width:100%;min-height:64px;resize:vertical;margin:8px 0;padding:9px;border:1px solid #ddcdb7;border-radius:8px;background:#fffdf8;color:#45352d;font:12px "DM Sans",sans-serif}
 .guestbook-entry{padding:8px 0;border-bottom:1px solid #eadfce}
 .guestbook-entry b{font-size:11px}.guestbook-entry p{margin:4px 0;color:#59483a;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}.guestbook-entry small{font-size:9px;color:#a08a73;letter-spacing:0}
+
+.gift-send{display:grid;grid-template-columns:1fr 70px;gap:7px;margin-top:12px;padding:10px;background:#fffaf2;border:1px solid #eadfce;border-radius:9px}
+.gift-send>b{grid-column:1/-1;font-size:12px}
+.gift-send select,.gift-send input{min-width:0;padding:8px;border:1px solid #ddcdb7;border-radius:8px;background:#fffdf8;font:11px "DM Sans",sans-serif}
+.gift-send button{grid-column:1/-1}
+#gift-inbox{margin:10px 0;padding:10px;background:#fffaf2;border-radius:9px}
+#gift-inbox>b{font-size:12px}
+.gift-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eadfce;font-size:11px}
+.gift-row button{padding:6px 9px;font-size:10px}
