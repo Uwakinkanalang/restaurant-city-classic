@@ -592,7 +592,7 @@ async function accountAction(mode){
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
 document.querySelector("#account-register")?.addEventListener("click",()=>accountAction("register"));
 document.querySelector("#cloud-load")?.addEventListener("click",()=>loadCloudSave().catch(e=>accountMessage(e.message)));
-document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();}catch(e){accountMessage(e.message);}});
+document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();refreshGifts();}catch(e){accountMessage(e.message);}});
 async function refreshLeaderboard(){
   const target=document.querySelector("#leaderboard");if(!target)return;
   try{const data=await api("/api/leaderboard");target.innerHTML=data.players.length?data.players.map((p,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+escapeHtml(p.username)+'</b><span>Lv. '+Number(p.level)+' · '+escapeHtml(p.restaurant_name)+'</span><small>'+Number(p.reputation).toLocaleString()+' reputation</small></div>').join(""):'<p class="muted">No restaurants ranked yet. Be the first!</p>';}
