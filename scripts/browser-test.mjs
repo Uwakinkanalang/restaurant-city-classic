@@ -153,6 +153,25 @@ try {
   await page.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
   cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
   assert.equal(cloud.save.served,saved.served,"sign-in should restore the saved restaurant");
+
+  const syncContext=await browser.newContext({viewport:{width:1280,height:900}});
+  const syncPage=await syncContext.newPage();
+  syncPage.on("pageerror",error=>pageErrors.push("sync device: "+error.message));
+  await syncPage.goto(base,{waitUntil:"networkidle"});
+  await syncPage.locator("#account-email").fill(email);
+  await syncPage.locator("#account-username").fill(username);
+  await syncPage.locator("#account-password").fill(password);
+  syncPage.once("dialog",dialog=>dialog.accept());
+  await syncPage.locator("#account-login").click();
+  await syncPage.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
+  await syncPage.waitForFunction(()=>state.expanded===true&&state.staff.some(employee=>employee.role==="cook"),undefined,{timeout:10000});
+  const secondDeviceSave=await syncPage.evaluate(()=>({served:state.served,expanded:state.expanded,staff:state.staff.length,quests:state.questsClaimed}));
+  assert.equal(secondDeviceSave.served,saved.served,"a separate browser device should restore cloud progress");
+  assert.equal(secondDeviceSave.expanded,true,"a separate browser device should restore restaurant expansion");
+  assert.ok(secondDeviceSave.staff>0,"a separate browser device should restore hired staff");
+  assert.ok(secondDeviceSave.quests.includes("grand-opening"),"a separate browser device should restore claimed quests");
+  await syncContext.close();
+
   await page.evaluate(()=>refreshLeaderboard());
   await page.locator("#leaderboard .leader-row").filter({hasText:username}).waitFor({state:"visible",timeout:10000});
 
