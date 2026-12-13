@@ -39,7 +39,7 @@ const catalog = [
 ];
 state.expanded=state.expanded===true;
 const validFurnitureIds=new Set(catalog.map(entry=>entry[0])),occupiedTiles=new Set(),floorCols=state.expanded?16:12,floorRows=state.expanded?10:8;
-state.things=(Array.isArray(state.things)?state.things: fresh().things).filter(thing=>{
+state.things=(Array.isArray(state.things)?state.things:[["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]]).filter(thing=>{
   if(!Array.isArray(thing)||thing.length!==3||!validFurnitureIds.has(thing[0])||!Number.isInteger(thing[1])||!Number.isInteger(thing[2])||thing[1]<0||thing[1]>=floorCols||thing[2]<0||thing[2]>=floorRows)return false;
   const key=thing[1]+","+thing[2];if(occupiedTiles.has(key))return false;occupiedTiles.add(key);return true;
 }).slice(0,500);
@@ -59,6 +59,15 @@ try {
   state.questsClaimed=Array.isArray(state.questsClaimed)?state.questsClaimed:[];state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
   state.contracts={day:state.day,progress:{},claimed:[],...(stored.contracts||{}),progress:{...(stored.contracts?.progress||{})},claimed:Array.isArray(stored.contracts?.claimed)?stored.contracts.claimed:[]};
 } catch { state = fresh(); }
+const boundedSaveNumber=(value,fallback,min,max)=>Number.isFinite(Number(value))?Math.min(max,Math.max(min,Math.floor(Number(value)))):fallback;
+for(const [field,fallback,min,max] of [["coins",1250,0,2_000_000_000],["rep",12,0,2_000_000_000],["level",1,1,1000],["day",1,1,1_000_000],["served",0,0,2_000_000_000],["earned",0,0,2_000_000_000],["dayEarned",0,0,2_000_000_000],["dayServed",0,0,2_000_000_000],["dayDecor",0,0,2_000_000_000],["happy",100,0,100],["clock",0,0,120]])state[field]=boundedSaveNumber(state[field],fallback,min,max);
+state.name=typeof state.name==="string"&&state.name.trim()?state.name.trim().slice(0,40):"The Cozy Spoon";
+state.expanded=state.expanded===true;
+for(const flag of ["paused","placing","sellMode","moveMode","goalPaid","decorGoalPaid"])state[flag]=state[flag]===true;
+const baseInventory=fresh().inventory;
+state.inventory=Object.fromEntries(Object.keys(baseInventory).map(key=>[key,boundedSaveNumber(state.inventory?.[key],baseInventory[key],0,10000)]));
+state.questsClaimed=state.questsClaimed.filter(id=>typeof id==="string").slice(0,100);
+state.achievements=state.achievements.filter(id=>typeof id==="string").slice(0,100);
 const item = id => catalog.find(entry => entry[0] === id);
 const center = (col,row) => [OX + col*TILE + TILE/2, OY + row*TILE + TILE/2];
 const money = amount => "¢" + Math.floor(amount).toLocaleString();
