@@ -39,6 +39,9 @@ try {
   assert.equal(await page.locator("#coins").textContent(), "1,250");
   assert.ok(await page.locator("#quests .quest-row").count()>=12,"the restaurant should offer twelve long-term quests");
   await page.locator("#floor").waitFor({ state: "visible" });
+  await page.keyboard.press("Tab");
+  const focusStyle=await page.evaluate(()=>({outline:getComputedStyle(document.activeElement).outlineStyle,width:getComputedStyle(document.activeElement).outlineWidth}));
+  assert.deepEqual(focusStyle,{outline:"solid",width:"3px"},"keyboard focus should remain clearly visible");
 
   await page.locator("#pause").click();
   await page.waitForTimeout(150);
@@ -275,7 +278,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, level-nine and level-ten recipes and quests, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
+  console.log("Browser tests passed: game startup, visible keyboard focus, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, level-nine and level-ten recipes and quests, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
