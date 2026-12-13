@@ -56,7 +56,9 @@ async function playerFor(req) {
   if (!pool) return null;
   const token=cookie(req); if (!token) return null;
   const result=await pool.query("SELECT p.id,p.email,p.username FROM rc_sessions s JOIN rc_players p ON p.id=s.player_id WHERE s.token_hash=$1 AND s.expires_at>now()",[hash(token)]);
-  return result.rows[0] || null;
+  const player=result.rows[0]||null;
+  if(player)await pool.query("UPDATE rc_players SET last_seen_at=now() WHERE id=$1 AND (last_seen_at IS NULL OR last_seen_at<now()-interval '30 seconds')",[player.id]);
+  return player;
 }
 async function route(req,res,url) {
   if (url.pathname === "/health") {
@@ -137,7 +139,7 @@ async function route(req,res,url) {
     if(url.pathname==="/api/friends" && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to see your friends."});
       const [friends,incoming,outgoing]=await Promise.all([
-        pool.query("SELECT p.id,p.username,s.restaurant_name,s.level,s.reputation FROM rc_friendships f JOIN rc_players p ON p.id=CASE WHEN f.player_low=$1 THEN f.player_high ELSE f.player_low END LEFT JOIN rc_saves s ON s.player_id=p.id WHERE f.status='accepted' AND (f.player_low=$1 OR f.player_high=$1) ORDER BY p.username",[player.id]),
+        pool.query("SELECT p.id,p.username,s.restaurant_name,s.level,s.reputation,(p.last_seen_at>now()-interval '2 minutes') AS online FROM rc_friendships f JOIN rc_players p ON p.id=CASE WHEN f.player_low=$1 THEN f.player_high ELSE f.player_low END LEFT JOIN rc_saves s ON s.player_id=p.id WHERE f.status='accepted' AND (f.player_low=$1 OR f.player_high=$1) ORDER BY p.username",[player.id]),
         pool.query("SELECT f.id,p.username FROM rc_friendships f JOIN rc_players p ON p.id=f.requested_by WHERE f.status='pending' AND (f.player_low=$1 OR f.player_high=$1) AND f.requested_by<>$1 ORDER BY f.created_at DESC",[player.id]),
         pool.query("SELECT f.id,p.username FROM rc_friendships f JOIN rc_players p ON p.id=CASE WHEN f.requested_by=$1 THEN CASE WHEN f.player_low=$1 THEN f.player_high ELSE f.player_low END ELSE f.requested_by END WHERE f.status='pending' AND f.requested_by=$1 AND (f.player_low=$1 OR f.player_high=$1) ORDER BY f.created_at DESC",[player.id])
       ]);
