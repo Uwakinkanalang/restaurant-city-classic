@@ -16,4 +16,7 @@ jobs:
         run: |
           node --check public/game.js
           node --check server.js
+          node --check scripts/migrate.js
+          node --check scripts/smoke-test.mjs
           node scripts/validate-game.mjs
+          npm test
