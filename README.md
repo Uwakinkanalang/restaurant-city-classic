@@ -18,7 +18,7 @@ Open http://localhost:8080. The app is configured for Railway using the included
 - Place, move and sell furniture; moving highlights the selected item and selling returns half the purchase price.
 - Seat guests, route them around furniture, take orders, prepare meals and collect payment.
 - Manage a menu of seven recipes, ingredient stock and the stations required to cook each dish.
-- Set individual dish prices to balance customer demand and order revenue.
+- Set individual dish prices, view estimated margins, and balance order revenue against guest happiness.
 - Unlock the oven, fryer and blender as the restaurant levels up.
 - Welcome regulars, food critics, VIPs, family groups and celebrity guests, each with different patience and tip behavior. Guest traffic scales with restaurant progress.
 - Track live customer orders, service status, daily progress and a changing restaurant star rating.
