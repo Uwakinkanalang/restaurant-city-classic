@@ -3,8 +3,8 @@ const ctx = canvas.getContext("2d");
 const WIDTH = 900, HEIGHT = 600, TILE = 62, OX = 78, OY = 48;
 let COLS=12,ROWS=8;
 const DAY_LENGTH = 120;
-const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75}];
-const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,station:"stove",needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,station:"oven",needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,station:"counter",needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,station:"oven",needs:{flour:2,strawberry:2}}];
+const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75},{id:"pasta",name:"Pasta",emoji:"🍝",price:70},{id:"garlic",name:"Garlic",emoji:"🧄",price:25},{id:"basil",name:"Fresh Basil",emoji:"🌿",price:30}];
+const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,station:"stove",needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,station:"oven",needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,station:"counter",needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,station:"oven",needs:{flour:2,strawberry:2}},{id:"pasta",name:"Pasta Primavera",emoji:"🍝",price:145,prep:8,cost:38,unlock:4,station:"stove",needs:{pasta:2,tomato:1,cheese:1,garlic:1,basil:1}}];
 const customerTypes=[{id:"regular",name:"Regular",emoji:"🙂",unlock:1,patience:28,tip:0,rep:1},{id:"foodie",name:"Food critic",emoji:"🍽️",unlock:2,patience:34,tip:18,rep:2},{id:"critic",name:"Restaurant critic",emoji:"🧐",unlock:3,patience:22,tip:35,rep:3},{id:"vip",name:"VIP guest",emoji:"⭐",unlock:4,patience:30,tip:80,rep:5}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
@@ -28,7 +28,7 @@ const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, moveMode:false, expanded:false,
-  staff: [], menu: ["burger","salad"], achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
+  staff: [], menu: ["burger","salad"], achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4,pasta:6,garlic:5,basil:5},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false,
   contracts:{day:1,progress:{},claimed:[]}
@@ -185,6 +185,7 @@ const contractDefinitions=[
   {id:"salad",title:"Fresh & Green",detail:"Serve 2 Garden Salads",goal:2,reward:300},
   {id:"pizza",title:"Pizza Party",detail:"Serve 2 Cheese Pizzas",goal:2,reward:450},
   {id:"cake",title:"Sweet Success",detail:"Serve 2 Strawberry Cakes",goal:2,reward:400},
+  {id:"pasta",title:"Pasta Perfection",detail:"Serve 2 Pasta Primavera dishes",goal:2,reward:500},
   {id:"revenue",title:"Busy Till",detail:"Earn ¢600 from orders",goal:600,reward:350},
   {id:"vip",title:"Special Guests",detail:"Serve 2 VIP or critic guests",goal:2,reward:500},
   {id:"service",title:"Full House",detail:"Serve 5 guests",goal:5,reward:300}
