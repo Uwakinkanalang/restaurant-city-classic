@@ -6,14 +6,9 @@ const DAY_LENGTH = 120;
 const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75},{id:"pasta",name:"Pasta",emoji:"🍝",price:70},{id:"garlic",name:"Garlic",emoji:"🧄",price:25},{id:"basil",name:"Fresh Basil",emoji:"🌿",price:30},{id:"fish",name:"Fresh Fish",emoji:"🐟",price:95},{id:"potato",name:"Potatoes",emoji:"🥔",price:40},{id:"banana",name:"Bananas",emoji:"🍌",price:35},{id:"mango",name:"Mangoes",emoji:"🥭",price:60},{id:"coffee",name:"Coffee Beans",emoji:"☕",price:85},{id:"milk",name:"Fresh Milk",emoji:"🥛",price:55}];
 const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,station:"stove",needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,station:"oven",needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,station:"counter",needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,station:"oven",needs:{flour:2,strawberry:2}},{id:"pasta",name:"Pasta Primavera",emoji:"🍝",price:145,prep:8,cost:38,unlock:4,station:"stove",needs:{pasta:2,tomato:1,cheese:1,garlic:1,basil:1}},{id:"fishchips",name:"Fish & Chips",emoji:"🐟",price:165,prep:10,cost:48,unlock:5,station:"fryer",needs:{fish:1,potato:2,bread:1}},{id:"smoothie",name:"Mango Banana Smoothie",emoji:"🥭",price:135,prep:5,cost:32,unlock:6,station:"blender",needs:{banana:2,mango:1}},{id:"espresso",name:"City Espresso",emoji:"☕",price:155,prep:4,cost:38,unlock:7,station:"coffeeMachine",needs:{coffee:2,milk:1}},{id:"waffles",name:"Strawberry Waffles",emoji:"🧇",price:175,prep:8,cost:42,unlock:8,station:"oven",needs:{flour:2,milk:1,strawberry:1}}];
 const validRecipeIds=new Set(recipes.map(recipe=>recipe.id));
-state.menu=Array.isArray(state.menu)?state.menu.filter(id=>validRecipeIds.has(id)):["burger","salad"];
-if(!state.menu.length)state.menu=["burger"];
-for(const recipe of recipes){const price=Number(state.prices?.[recipe.id]);state.prices[recipe.id]=Number.isFinite(price)?clamp(Math.round(price),Math.round(recipe.price*.5),Math.round(recipe.price*2)):recipe.price;}
 const customerTypes=[{id:"regular",name:"Regular",emoji:"🙂",unlock:1,patience:28,tip:0,rep:1},{id:"foodie",name:"Food critic",emoji:"🍽️",unlock:2,patience:34,tip:18,rep:2},{id:"critic",name:"Restaurant critic",emoji:"🧐",unlock:3,patience:22,tip:35,rep:3},{id:"vip",name:"VIP guest",emoji:"⭐",unlock:4,patience:30,tip:80,rep:5},{id:"family",name:"Family group",emoji:"👨‍👩‍👧",unlock:5,patience:40,tip:20,rep:2},{id:"celebrity",name:"Celebrity guest",emoji:"💎",unlock:6,patience:25,tip:120,rep:6}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const validStaffRoles=new Set(staffRoles.map(role=>role.id));
-state.staff=(Array.isArray(state.staff)?state.staff:[]).filter(employee=>employee&&validStaffRoles.has(employee.role)).slice(0,12);
-state.reviews=(Array.isArray(state.reviews)?state.reviews:[]).filter(review=>review&&typeof review.text==="string").slice(0,4);
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat", 1],
   ["chair", "Chair", "🪑", 45, "decor", 1],
@@ -37,12 +32,6 @@ const catalog = [
   ["fireplace","Grand fireplace","🔥",2200,"decor",10],
   ["coffeeMachine","Espresso machine","☕",1050,"kitchen",7]
 ];
-state.expanded=state.expanded===true;
-const validFurnitureIds=new Set(catalog.map(entry=>entry[0])),occupiedTiles=new Set(),floorCols=state.expanded?16:12,floorRows=state.expanded?10:8;
-state.things=(Array.isArray(state.things)?state.things:[["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]]).filter(thing=>{
-  if(!Array.isArray(thing)||thing.length!==3||!validFurnitureIds.has(thing[0])||!Number.isInteger(thing[1])||!Number.isInteger(thing[2])||thing[1]<0||thing[1]>=floorCols||thing[2]<0||thing[2]>=floorRows)return false;
-  const key=thing[1]+","+thing[2];if(occupiedTiles.has(key))return false;occupiedTiles.add(key);return true;
-}).slice(0,500);
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
@@ -59,6 +48,17 @@ try {
   state.questsClaimed=Array.isArray(state.questsClaimed)?state.questsClaimed:[];state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
   state.contracts={day:state.day,progress:{},claimed:[],...(stored.contracts||{}),progress:{...(stored.contracts?.progress||{})},claimed:Array.isArray(stored.contracts?.claimed)?stored.contracts.claimed:[]};
 } catch { state = fresh(); }
+state.menu=Array.isArray(state.menu)?state.menu.filter(id=>validRecipeIds.has(id)):["burger","salad"];
+if(!state.menu.length)state.menu=["burger"];
+for(const recipe of recipes){const price=Number(state.prices?.[recipe.id]);state.prices[recipe.id]=Number.isFinite(price)?Math.min(Math.round(recipe.price*2),Math.max(Math.round(recipe.price*.5),Math.round(price))):recipe.price;}
+state.staff=(Array.isArray(state.staff)?state.staff:[]).filter(employee=>employee&&validStaffRoles.has(employee.role)).slice(0,12);
+state.reviews=(Array.isArray(state.reviews)?state.reviews:[]).filter(review=>review&&typeof review.text==="string").slice(0,4);
+state.expanded=state.expanded===true;
+const validFurnitureIds=new Set(catalog.map(entry=>entry[0])),occupiedTiles=new Set(),floorCols=state.expanded?16:12,floorRows=state.expanded?10:8;
+state.things=(Array.isArray(state.things)?state.things:fresh().things).filter(thing=>{
+  if(!Array.isArray(thing)||thing.length!==3||!validFurnitureIds.has(thing[0])||!Number.isInteger(thing[1])||!Number.isInteger(thing[2])||thing[1]<0||thing[1]>=floorCols||thing[2]<0||thing[2]>=floorRows)return false;
+  const key=thing[1]+","+thing[2];if(occupiedTiles.has(key))return false;occupiedTiles.add(key);return true;
+}).slice(0,500);
 const boundedSaveNumber=(value,fallback,min,max)=>Number.isFinite(Number(value))?Math.min(max,Math.max(min,Math.floor(Number(value)))):fallback;
 for(const [field,fallback,min,max] of [["coins",1250,0,2_000_000_000],["rep",12,0,2_000_000_000],["level",1,1,1000],["day",1,1,1_000_000],["served",0,0,2_000_000_000],["earned",0,0,2_000_000_000],["dayEarned",0,0,2_000_000_000],["dayServed",0,0,2_000_000_000],["dayDecor",0,0,2_000_000_000],["happy",100,0,100],["clock",0,0,120]])state[field]=boundedSaveNumber(state[field],fallback,min,max);
 state.name=typeof state.name==="string"&&state.name.trim()?state.name.trim().slice(0,40):"The Cozy Spoon";
