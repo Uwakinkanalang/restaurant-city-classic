@@ -144,19 +144,37 @@ async function route(req,res,url) {
       if(!Number.isSafeInteger(receiverId)||receiverId<1||receiverId===Number(player.id))return json(res,400,{error:"Choose a valid friend."});
       if(!validIngredients.has(ingredientId))return json(res,400,{error:"That ingredient cannot be gifted."});
       if(!Number.isInteger(quantity)||quantity<1||quantity>5)return json(res,400,{error:"Gift quantity must be between 1 and 5."});
-      const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,receiverId]);
-      if(!friend.rows.length)return json(res,403,{error:"You can send gifts to friends only."});
-      const sent=await pool.query("SELECT count(*)::int AS total FROM rc_gifts WHERE sender_id=$1 AND created_at>now()-interval '1 day'",[player.id]);
-      if(sent.rows[0].total>=5)return json(res,429,{error:"Daily gift limit reached. Try again tomorrow."});
-      await pool.query("INSERT INTO rc_gifts(sender_id,receiver_id,ingredient_id,quantity) VALUES($1,$2,$3,$4)",[player.id,receiverId,ingredientId,quantity]);
-      return json(res,200,{ok:true,message:"Ingredient gift sent!"});
+      const client=await pool.connect();
+      try{
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock($1::bigint)",[player.id]);
+        const friend=await client.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,receiverId]);
+        if(!friend.rows.length){await client.query("ROLLBACK");return json(res,403,{error:"You can send gifts to friends only."});}
+        const sent=await client.query("SELECT count(*)::int AS total FROM rc_gifts WHERE sender_id=$1 AND created_at>now()-interval '1 day'",[player.id]);
+        if(sent.rows[0].total>=5){await client.query("ROLLBACK");return json(res,429,{error:"Daily gift limit reached. Try again tomorrow."});}
+        const debit=await client.query("UPDATE rc_saves SET save_data=jsonb_set(COALESCE(save_data,'{}'::jsonb),'{inventory}',COALESCE(save_data->'inventory','{}'::jsonb)||jsonb_build_object($2,COALESCE((save_data->'inventory'->>$2)::int,0)-$3),true),version=version+1,updated_at=now() WHERE player_id=$1 AND COALESCE((save_data->'inventory'->>$2)::int,0)>=$3 RETURNING version",[player.id,ingredientId,quantity]);
+        if(!debit.rows.length){await client.query("ROLLBACK");return json(res,409,{error:"You do not have enough of that ingredient to send."});}
+        await client.query("INSERT INTO rc_gifts(sender_id,receiver_id,ingredient_id,quantity) VALUES($1,$2,$3,$4)",[player.id,receiverId,ingredientId,quantity]);
+        await client.query("COMMIT");
+        return json(res,200,{ok:true,version:debit.rows[0].version,message:"Ingredient gift sent!"});
+      }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
     }
     if(req.method==="POST" && url.pathname==="/api/gifts/claim"){
       if(!player)return json(res,401,{error:"Sign in to claim gifts."});
       const data=await body(req,8000),giftId=Number(data.giftId);
-      const result=await pool.query("UPDATE rc_gifts SET status='claimed',claimed_at=now() WHERE id=$1 AND receiver_id=$2 AND status='pending' RETURNING ingredient_id,quantity",[giftId,player.id]);
-      if(!result.rows.length)return json(res,404,{error:"That gift has already been claimed or is unavailable."});
-      return json(res,200,{ok:true,gift:result.rows[0]});
+      if(!Number.isSafeInteger(giftId)||giftId<1)return json(res,400,{error:"Choose a valid gift."});
+      const client=await pool.connect();
+      try{
+        await client.query("BEGIN");
+        const gift=await client.query("SELECT ingredient_id,quantity FROM rc_gifts WHERE id=$1 AND receiver_id=$2 AND status='pending' FOR UPDATE",[giftId,player.id]);
+        if(!gift.rows.length){await client.query("ROLLBACK");return json(res,404,{error:"That gift has already been claimed or is unavailable."});}
+        const item=gift.rows[0];
+        const credit=await client.query("UPDATE rc_saves SET save_data=jsonb_set(COALESCE(save_data,'{}'::jsonb),'{inventory}',COALESCE(save_data->'inventory','{}'::jsonb)||jsonb_build_object($2,COALESCE((save_data->'inventory'->>$2)::int,0)+$3),true),version=version+1,updated_at=now() WHERE player_id=$1 RETURNING version",[player.id,item.ingredient_id,item.quantity]);
+        if(!credit.rows.length){await client.query("ROLLBACK");return json(res,409,{error:"Create a restaurant save before claiming gifts."});}
+        await client.query("UPDATE rc_gifts SET status='claimed',claimed_at=now() WHERE id=$1",[giftId]);
+        await client.query("COMMIT");
+        return json(res,200,{ok:true,gift:item,version:credit.rows[0].version});
+      }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
     }
     if(url.pathname.startsWith("/api/guestbook/") && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to view guestbooks."});
