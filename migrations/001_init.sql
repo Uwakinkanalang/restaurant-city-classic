@@ -54,3 +54,15 @@ CREATE TABLE IF NOT EXISTS rc_guestbook_entries (
 );
 CREATE INDEX IF NOT EXISTS rc_guestbook_owner_idx ON rc_guestbook_entries(owner_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS rc_guestbook_owner_idx ON rc_guestbook_entries(owner_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS rc_gifts (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  sender_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  receiver_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  ingredient_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK(quantity BETWEEN 1 AND 5),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','claimed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  claimed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS rc_gifts_receiver_idx ON rc_gifts(receiver_id,status,created_at DESC);
