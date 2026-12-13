@@ -144,9 +144,15 @@ try {
   cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
   assert.equal(cloud.save.served,saved.served,"sign-in should restore the saved restaurant");
 
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(150);
+  const mobile=await page.evaluate(()=>({width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,floorWidth:document.querySelector("#floor").getBoundingClientRect().width}));
+  assert.ok(mobile.scrollWidth<=mobile.width+1,"mobile layout should not scroll horizontally: "+JSON.stringify(mobile));
+  assert.ok(mobile.floorWidth<=mobile.width+1,"restaurant floor should fit the mobile viewport: "+JSON.stringify(mobile));
+
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync and sign-in.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in and mobile layout.");
 } catch (error) {
   console.error(error);
   console.error(output);
