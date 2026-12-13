@@ -672,14 +672,43 @@ if(cloudPlayer){refreshFriends();refreshGifts();}if(cloudPlayer){const remote=aw
 
 
 
+let friendVisitScene=null;
 function drawFriendFloor(things,expanded){
  const canvas=document.querySelector("#friend-floor");if(!canvas)return;
  const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,cols=expanded?16:12,rows=expanded?10:8,tw=expanded?34:42,th=expanded?18:22,cx=w/2-(cols-rows)*tw/4,top=62;
- ctx.clearRect(0,0,w,h);ctx.fillStyle="#f1e6d5";ctx.fillRect(0,0,w,h);
+ ctx.clearRect(0,0,w,h);const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#f5ecdf");bg.addColorStop(1,"#e1d0b8");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
  const point=(c,r)=>[cx+(c-r)*tw/2,top+(c+r)*th/2];
- for(let sum=0;sum<cols+rows-1;sum++)for(let c=0;c<cols;c++){const r=sum-c;if(r<0||r>=rows)continue;const [x,y]=point(c,r);ctx.beginPath();ctx.moveTo(x,y-th/2);ctx.lineTo(x+tw/2,y);ctx.lineTo(x,y+th/2);ctx.lineTo(x-tw/2,y);ctx.closePath();ctx.fillStyle=(c+r)%2?"#e3d4bd":"#eadcc8";ctx.fill();ctx.strokeStyle="#d3c2a9";ctx.stroke();}
- for(const [id,c,r] of things){if(c<0||r<0||c>=cols||r>=rows)continue;const [x,y]=point(c,r),def=catalog.find(item=>item[0]===id);ctx.fillStyle="#6d574233";ctx.beginPath();ctx.ellipse(x,y+5,tw*.23,th*.23,0,0,Math.PI*2);ctx.fill();ctx.font="20px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"•",x,y-4);}
+ for(let sum=0;sum<cols+rows-1;sum++)for(let c=0;c<cols;c++){const r=sum-c;if(r<0||r>=rows)continue;const [x,y]=point(c,r);ctx.beginPath();ctx.moveTo(x,y-th/2);ctx.lineTo(x+tw/2,y);ctx.lineTo(x,y+th/2);ctx.lineTo(x-tw/2,y);ctx.closePath();ctx.fillStyle=(c+r)%2?"#e3d4bd":"#eee2d0";ctx.fill();ctx.strokeStyle="#d3c2a9";ctx.stroke();}
+ ctx.fillStyle="#d6c3a5";ctx.beginPath();ctx.moveTo(cx-cols*tw/4,top);ctx.lineTo(cx,top-rows*th/2);ctx.lineTo(cx+rows*tw/4,top);ctx.lineTo(cx+rows*tw/4,top+7);ctx.lineTo(cx,top-rows*th/2+7);ctx.lineTo(cx-cols*tw/4,top+7);ctx.closePath();ctx.fill();
+ const blocked=new Set();
+ for(const [id,c,r] of things){if(c<0||r<0||c>=cols||r>=rows)continue;blocked.add(c+","+r);const [x,y]=point(c,r),def=catalog.find(item=>item[0]===id);
+  ctx.fillStyle="#6d574233";ctx.beginPath();ctx.ellipse(x,y+7,tw*.25,th*.25,0,0,Math.PI*2);ctx.fill();
+  if(id==="table"||id==="sofa"){ctx.fillStyle=id==="table"?"#a66e48":"#829b91";ctx.beginPath();ctx.roundRect(x-tw*.31,y-11,tw*.62,20,6);ctx.fill();ctx.fillStyle=id==="table"?"#d7ad7b":"#b5c6b8";ctx.beginPath();ctx.roundRect(x-tw*.27,y-15,tw*.54,15,5);ctx.fill();}
+  else if(["counter","stove","oven","fryer","blender"].includes(id)){ctx.fillStyle=id==="stove"||id==="oven"||id==="fryer"?"#64757a":"#9b7659";ctx.beginPath();ctx.roundRect(x-tw*.29,y-17,tw*.58,24,4);ctx.fill();ctx.fillStyle="#f5e5cf";ctx.fillRect(x-tw*.2,y-14,tw*.4,4);}
+  else if(id==="plant"){ctx.fillStyle="#a66e48";ctx.fillRect(x-8,y-5,16,13);ctx.fillStyle="#5c8b68";ctx.beginPath();ctx.arc(x,y-15,13,0,Math.PI*2);ctx.fill();}
+  else{ctx.font="22px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"•",x,y-5);}
+ }
+ if(friendVisitScene){const [x,y]=point(friendVisitScene.col,friendVisitScene.row);ctx.fillStyle="#49372235";ctx.beginPath();ctx.ellipse(x,y+9,11,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#547d9b";ctx.beginPath();ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f0c9a5";ctx.beginPath();ctx.arc(x,y-13,8,0,Math.PI*2);ctx.fill();ctx.fillStyle="#45352d";ctx.beginPath();ctx.arc(x-2.5,y-14,1,0,Math.PI*2);ctx.arc(x+2.5,y-14,1,0,Math.PI*2);ctx.fill();ctx.font="11px sans-serif";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("YOU",x,y-28);}
+ canvas.dataset.cols=String(cols);canvas.dataset.rows=String(rows);canvas.dataset.tw=String(tw);canvas.dataset.th=String(th);canvas.dataset.cx=String(cx);canvas.dataset.top=String(top);
 }
+function moveFriendVisitor(targetCol,targetRow){
+ if(!friendVisitScene)return;
+ const cols=friendVisitScene.expanded?16:12,rows=friendVisitScene.expanded?10:8,blocked=new Set(friendVisitScene.things.map(t=>t[1]+","+t[2]));
+ const start=friendVisitScene.col+","+friendVisitScene.row,target=targetCol+","+targetRow;
+ if(targetCol<0||targetRow<0||targetCol>=cols||targetRow>=rows||blocked.has(target))return;
+ const queue=[[friendVisitScene.col,friendVisitScene.row]],previous=new Map([[start,null]]);let found=false;
+ for(let i=0;i<queue.length&&!found;i++){const [c,r]=queue[i];if(c===targetCol&&r===targetRow){found=true;break;}for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr,key=nc+","+nr;if(nc<0||nr<0||nc>=cols||nr>=rows||blocked.has(key)||previous.has(key))continue;previous.set(key,c+","+r);queue.push([nc,nr]);}}
+ if(!found)return;let key=target,path=[];while(key!==start){const [c,r]=key.split(",").map(Number);path.unshift([c,r]);key=previous.get(key);}
+ const step=()=>{if(!path.length){drawFriendFloor(friendVisitScene.things,friendVisitScene.expanded);return;}[friendVisitScene.col,friendVisitScene.row]=path.shift();drawFriendFloor(friendVisitScene.things,friendVisitScene.expanded);setTimeout(step,115);};step();
+}
+document.addEventListener("keydown",event=>{
+ if(!friendVisitScene||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName))return;
+ const directions={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]},move=directions[event.key];if(!move)return;event.preventDefault();moveFriendVisitor(friendVisitScene.col+move[0],friendVisitScene.row+move[1]);
+});
+document.querySelector("#friend-visit")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-visit-step]");if(button&&friendVisitScene){const moves={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},d=moves[button.dataset.visitStep];moveFriendVisitor(friendVisitScene.col+d[0],friendVisitScene.row+d[1]);return;}
+ const canvas=event.target.closest("#friend-floor");if(canvas&&friendVisitScene){const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)*canvas.width/rect.width,y=(event.clientY-rect.top)*canvas.height/rect.height,cols=Number(canvas.dataset.cols),rows=Number(canvas.dataset.rows),tw=Number(canvas.dataset.tw),th=Number(canvas.dataset.th),cx=Number(canvas.dataset.cx),top=Number(canvas.dataset.top);let nearest=null,distance=Infinity;for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const px=cx+(c-r)*tw/2,py=top+(c+r)*th/2,d=(px-x)**2+(py-y)**2;if(d<distance){distance=d;nearest=[c,r];}}if(nearest)moveFriendVisitor(...nearest);}
+});
 
 function renderGuestbookEntries(entries){return entries.length?entries.map(entry=>'<div class="guestbook-entry"><b>'+escapeHtml(entry.username)+'</b><p>'+escapeHtml(entry.message)+'</p><small>'+new Date(entry.created_at).toLocaleDateString()+'</small></div>').join(""):'<p class="muted">No guestbook notes yet. Be the first to leave one.</p>';}
 async function refreshFriends(){
@@ -705,7 +734,7 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
     const ownerId=Number(visit.dataset.visitFriend),data=await api("/api/visit/"+ownerId),r=data.restaurant,box=document.querySelector("#friend-visit"),guestbook=await api("/api/guestbook/"+ownerId);
     const counts={};for(const t of r.things||[])counts[t[0]]=(counts[t[0]]||0)+1;
     const labels=Object.entries(counts).map(([id,count])=>{const def=catalog.find(x=>x[0]===id);return '<span class="visit-item">'+escapeHtml(def?.[2]||"🏠")+' '+escapeHtml(def?.[1]||id)+' ×'+count+'</span>';}).join("");
-    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><canvas id="friend-floor" width="600" height="390" aria-label="Friend restaurant floor preview"></canvas><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div><div class="gift-send"><b>Send an ingredient gift</b><select id="gift-ingredient">'+ingredients.map(item=>'<option value="'+item.id+'">'+item.emoji+' '+item.name+'</option>').join("")+'</select><input id="gift-quantity" type="number" min="1" max="5" value="2"><button id="gift-send" data-owner="'+ownerId+'">Send gift</button></div><div class="guestbook"><b>Guestbook</b><div id="guestbook-entries">'+renderGuestbookEntries(guestbook.entries)+'</div><textarea id="guestbook-message" maxlength="180" placeholder="Leave a kind note for the owner…"></textarea><button id="guestbook-post" data-owner="'+ownerId+'">Post guestbook note</button></div>';drawFriendFloor(r.things||[],!!r.expanded);
+    friendVisitScene={ownerId,things:r.things||[],expanded:!!r.expanded,col:0,row:0};while(friendVisitScene.things.some(t=>t[1]===friendVisitScene.col&&t[2]===friendVisitScene.row)&&friendVisitScene.row<(r.expanded?10:8)-1)friendVisitScene.row++;box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><p class="visit-hint">Walk around their restaurant with WASD / arrow keys, tap the arrows, or select a floor tile.</p><canvas id="friend-floor" width="600" height="390" aria-label="Interactive friend restaurant floor. Use arrow keys or WASD to walk."></canvas><div class="visit-controls"><button type="button" data-visit-step="up" aria-label="Walk up">↑</button><div><button type="button" data-visit-step="left" aria-label="Walk left">←</button><button type="button" data-visit-step="down" aria-label="Walk down">↓</button><button type="button" data-visit-step="right" aria-label="Walk right">→</button></div></div><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div><div class="gift-send"><b>Send an ingredient gift</b><select id="gift-ingredient">'+ingredients.map(item=>'<option value="'+item.id+'">'+item.emoji+' '+item.name+'</option>').join("")+'</select><input id="gift-quantity" type="number" min="1" max="5" value="2"><button id="gift-send" data-owner="'+ownerId+'">Send gift</button></div><div class="guestbook"><b>Guestbook</b><div id="guestbook-entries">'+renderGuestbookEntries(guestbook.entries)+'</div><textarea id="guestbook-message" maxlength="180" placeholder="Leave a kind note for the owner…"></textarea><button id="guestbook-post" data-owner="'+ownerId+'">Post guestbook note</button></div>';drawFriendFloor(r.things||[],!!r.expanded);
   }catch(error){accountMessage(error.message);}}
 });
 if(cloudPlayer)refreshFriends();
