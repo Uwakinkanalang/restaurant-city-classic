@@ -598,15 +598,15 @@ save=function(){
   localSave();
   if(cloudPlayer&&!cloudConflict){cloudDirty=true;clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
 };
-async function loadCloudSave(){
+async function loadCloudSave(askBeforeReplace=true){
   const data=await api("/api/save");cloudVersion=data.version;
-  if(!data.save){cloudConflict=false;cloudRetryCount=0;accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return;}
-  if(!confirm("Load your cloud restaurant? This replaces the current browser save."))return;
+  if(!data.save){cloudConflict=false;cloudRetryCount=0;accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return true;}
+  if(askBeforeReplace&&!confirm("Load your cloud restaurant? This replaces the current browser save."))return false;
   cloudConflict=false;cloudRetryCount=0;
   const imported=data.save;
   state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},prices:{...fresh().prices,...(imported.prices||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],reviews:Array.isArray(imported.reviews)?imported.reviews:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false,moveMode:false};
   if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
-  updateFloorGeometry();movingFurnitureIndex=-1;renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();localSave();accountMessage("Cloud restaurant loaded successfully.");
+  updateFloorGeometry();movingFurnitureIndex=-1;renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();localSave();accountMessage("Cloud restaurant loaded successfully.");return true;
 }
 async function accountAction(mode){
   const email=document.querySelector("#account-email")?.value||"",password=document.querySelector("#account-password")?.value||"",username=document.querySelector("#account-username")?.value||"";
@@ -615,8 +615,15 @@ async function accountAction(mode){
     const data=await api("/api/"+(mode==="login"?"login":"register"),{method:"POST",body:JSON.stringify({email,password,username})});
     cloudPlayer=data.player;showAccount();
     const remote=await api("/api/save");cloudVersion=remote.version;
-    if(remote.save){if(confirm("A cloud restaurant already exists. Load it now?"))await loadCloudSave();else await cloudSave();}
-    else await cloudSave();
+    if(remote.save){
+      if(confirm("A cloud restaurant already exists. Load it now? This replaces the restaurant saved in this browser.")){
+        await loadCloudSave(false);
+      }else if(confirm("Keep this browser's restaurant and replace the cloud restaurant with it? This permanently overwrites the cloud copy.")){
+        await cloudSave();
+      }else{
+        accountMessage("Cloud restaurant kept unchanged. Your browser save remains local until you choose what to sync.");
+      }
+    }else await cloudSave();
     refreshLeaderboard();refreshFriends();refreshGifts();
   }catch(error){accountMessage(error.message);}
 }
