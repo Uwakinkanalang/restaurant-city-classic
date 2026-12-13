@@ -28,7 +28,7 @@ Open http://localhost:8080. The app can still be played without a database using
 - Earn achievements, customer reviews, reputation, levels and restaurant expansions.
 - Create player accounts with email and password; passwords are salted and hashed on the server.
 - Sync restaurant progress to PostgreSQL cloud saves and restore it on another device.
-- Add friends by username, accept friend requests, and visit friends' saved restaurant layouts.
+- Add friends by username, accept friend requests, visit friends' saved restaurant layouts, and leave friend-only guestbook notes.
 - Compete on the global restaurant leaderboard.
 - Rename, pause, expand, back up and restore your restaurant.
 
