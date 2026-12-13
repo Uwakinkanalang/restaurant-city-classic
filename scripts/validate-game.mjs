@@ -44,6 +44,9 @@ if (!game.includes("escapeHtml(r.text||")) {
 if (game.includes("Array.isArray(state.things)?state.things: fresh().things")) {
   throw new Error("Malformed local saves must not call fresh() before its initialization.");
 }
+if (!game.includes("state.guests.some(g=>g.seatX===x&&g.seatY===y)")) {
+  throw new Error("A chair or sofa seat must never be reserved by two guests.");
+}
 if (!game.includes("const boundedSaveNumber=") || !game.includes("state.inventory=Object.fromEntries")) {
   throw new Error("Restored local save values must be normalized before gameplay.");
 }
