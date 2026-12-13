@@ -174,7 +174,9 @@ const questList=[
  {id:"team-builder",title:"A Full Team",description:"Hire a cook, waiter and cleaner.",goal:3,reward:1200,progress:()=>new Set(state.staff.map(employee=>employee.role)).size},
  {id:"menu-explorer",title:"Menu Explorer",description:"Offer five different dishes.",goal:5,reward:1100,progress:()=>state.menu.length},
  {id:"city-sensation",title:"A City Sensation",description:"Serve 100 guests.",goal:100,reward:3500,progress:()=>state.served},
- {id:"decor-district",title:"The Decor District",description:"Own 20 decorative items.",goal:20,reward:1700,progress:()=>state.things.filter(thing=>item(thing[0])?.[4]==="decor").length}
+ {id:"decor-district",title:"The Decor District",description:"Own 20 decorative items.",goal:20,reward:1700,progress:()=>state.things.filter(thing=>item(thing[0])?.[4]==="decor").length},
+ {id:"chef-de-table",title:"Chef de Table",description:"Reach restaurant level 9.",goal:9,reward:2600,progress:()=>state.level},
+ {id:"tropical-star",title:"A Tropical Star",description:"Reach restaurant level 10.",goal:10,reward:4000,progress:()=>state.level}
 ];
 let lastQuestKey="";
 function renderQuests(){
