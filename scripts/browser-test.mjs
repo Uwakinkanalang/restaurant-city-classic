@@ -121,6 +121,8 @@ try {
   const expansion=await page.evaluate(()=>({expanded:state.expanded,cols:COLS,rows:ROWS,coins:state.coins}));
   assert.deepEqual(expansion,{expanded:true,cols:16,rows:10,coins:2000},"level-five expansion should unlock the larger floor and deduct its cost");
 
+  await page.locator("#pause").click();
+  saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("rc-save")||"{}"));
   const suffix=Date.now().toString(36);
   const email="browser-"+suffix+"@example.test",username="Browser"+suffix,password="Browser-Test-Password-2026";
   await page.locator("#account-email").fill(email);
