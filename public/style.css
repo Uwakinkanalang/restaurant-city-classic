@@ -20,3 +20,13 @@
 .guide-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}.guide-strip>div{background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:10px}.guide-strip b,.guide-strip span{display:block}.guide-strip b{font-size:9px;letter-spacing:.7px;color:#a66f55}.guide-strip span{font-size:10px;line-height:1.4;color:var(--muted);margin-top:5px}@media(max-width:560px){.guide-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .recipe-card{display:flex;flex-direction:column;gap:5px;min-width:0}.recipe-card>.recipe{width:100%;height:100%}.price-adjust{display:flex;align-items:center;justify-content:center;gap:7px}.price-adjust button{padding:3px 8px;line-height:1;font-size:13px}.price-adjust small{font-size:9px;letter-spacing:0;color:var(--muted)}
+
+
+.account-panel label{display:block;font-size:12px;font-weight:700;margin:10px 0;color:#725b48}
+.account-panel input{display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:11px 12px;border:1px solid #ddcdb7;border-radius:9px;background:#fffdf8;color:#45352d;font:inherit}
+.account-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.account-actions button{flex:1;min-width:120px}
+.account-panel [hidden]{display:none!important}
+.leader-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid #eee5d8;font-size:12px}
+.leader-row span{color:#725b48;text-align:right}
+.leader-row small{grid-column:1/-1;color:#9a846d}
