@@ -1,0 +1,45 @@
+CREATE TABLE IF NOT EXISTS rc_players (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  username TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS rc_sessions (
+  token_hash TEXT PRIMARY KEY,
+  player_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rc_sessions_player_idx ON rc_sessions(player_id);
+CREATE TABLE IF NOT EXISTS rc_saves (
+  player_id BIGINT PRIMARY KEY REFERENCES rc_players(id) ON DELETE CASCADE,
+  restaurant_name TEXT NOT NULL DEFAULT 'The Cozy Spoon',
+  level INTEGER NOT NULL DEFAULT 1,
+  coins BIGINT NOT NULL DEFAULT 1250,
+  reputation BIGINT NOT NULL DEFAULT 12,
+  save_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rc_saves_leaderboard_idx ON rc_saves(level DESC, reputation DESC, coins DESC);
+CREATE TABLE IF NOT EXISTS rc_friendships (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  player_low BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  player_high BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  requested_by BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK(player_low<player_high),
+  UNIQUE(player_low,player_high)
+);
+CREATE INDEX IF NOT EXISTS rc_friendships_low_idx ON rc_friendships(player_low,status);
+CREATE INDEX IF NOT EXISTS rc_friendships_high_idx ON rc_friendships(player_high,status);
+CREATE TABLE IF NOT EXISTS rc_restaurant_visits (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  visitor_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  host_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  visited_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rc_visits_host_idx ON rc_restaurant_visits(host_id,visited_at DESC);
