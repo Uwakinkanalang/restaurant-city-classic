@@ -600,7 +600,13 @@ async function refreshLeaderboard(){
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 (async()=>{
-  try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();if(cloudPlayer)refreshFriends();if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
+  try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();document.querySelector("#friend-visit")?.addEventListener("click",async event=>{
+ const button=event.target.closest("#guestbook-post");if(!button)return;
+ const owner=Number(button.dataset.owner),input=document.querySelector("#guestbook-message"),message=input?.value.trim();if(!message)return;
+ try{const result=await api("/api/guestbook/"+owner,{method:"POST",body:JSON.stringify({message})});accountMessage(result.message);input.value="";const data=await api("/api/guestbook/"+owner);document.querySelector("#guestbook-entries").innerHTML=renderGuestbookEntries(data.entries);}
+ catch(error){accountMessage(error.message);}
+});
+if(cloudPlayer)refreshFriends();if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
   catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
   refreshLeaderboard();
 })();
@@ -616,6 +622,7 @@ function drawFriendFloor(things,expanded){
  for(const [id,c,r] of things){if(c<0||r<0||c>=cols||r>=rows)continue;const [x,y]=point(c,r),def=catalog.find(item=>item[0]===id);ctx.fillStyle="#6d574233";ctx.beginPath();ctx.ellipse(x,y+5,tw*.23,th*.23,0,0,Math.PI*2);ctx.fill();ctx.font="20px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"•",x,y-4);}
 }
 
+function renderGuestbookEntries(entries){return entries.length?entries.map(entry=>'<div class="guestbook-entry"><b>'+escapeHtml(entry.username)+'</b><p>'+escapeHtml(entry.message)+'</p><small>'+new Date(entry.created_at).toLocaleDateString()+'</small></div>').join(""):'<p class="muted">No guestbook notes yet. Be the first to leave one.</p>';}
 async function refreshFriends(){
   const target=document.querySelector("#friends");if(!target)return;
   if(!cloudPlayer){target.innerHTML='<p class="muted">Sign in to build your restaurant circle.</p>';return;}
@@ -636,10 +643,10 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
   const accept=event.target.closest("[data-accept-friend]"),visit=event.target.closest("[data-visit-friend]");
   if(accept){try{const result=await api("/api/friends/accept",{method:"POST",body:JSON.stringify({id:Number(accept.dataset.acceptFriend)})});accountMessage(result.message);refreshFriends();}catch(error){accountMessage(error.message);}}
   if(visit){try{
-    const data=await api("/api/visit/"+Number(visit.dataset.visitFriend)),r=data.restaurant,box=document.querySelector("#friend-visit");
+    const ownerId=Number(visit.dataset.visitFriend),data=await api("/api/visit/"+ownerId),r=data.restaurant,box=document.querySelector("#friend-visit"),guestbook=await api("/api/guestbook/"+ownerId);
     const counts={};for(const t of r.things||[])counts[t[0]]=(counts[t[0]]||0)+1;
     const labels=Object.entries(counts).map(([id,count])=>{const def=catalog.find(x=>x[0]===id);return '<span class="visit-item">'+escapeHtml(def?.[2]||"🏠")+' '+escapeHtml(def?.[1]||id)+' ×'+count+'</span>';}).join("");
-    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><canvas id="friend-floor" width="600" height="390" aria-label="Friend restaurant floor preview"></canvas><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div>';drawFriendFloor(r.things||[],!!r.expanded);
+    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><canvas id="friend-floor" width="600" height="390" aria-label="Friend restaurant floor preview"></canvas><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div><div class="guestbook"><b>Guestbook</b><div id="guestbook-entries">'+renderGuestbookEntries(guestbook.entries)+'</div><textarea id="guestbook-message" maxlength="180" placeholder="Leave a kind note for the owner…"></textarea><button id="guestbook-post" data-owner="'+ownerId+'">Post guestbook note</button></div>';drawFriendFloor(r.things||[],!!r.expanded);
   }catch(error){accountMessage(error.message);}}
 });
 if(cloudPlayer)refreshFriends();
