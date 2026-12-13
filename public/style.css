@@ -47,3 +47,9 @@
 .quest-row button{font-size:10px;padding:7px 9px;white-space:nowrap}.quest-row button:disabled{opacity:.55}
 
 #friend-floor{display:block;width:100%;height:auto;max-height:390px;border-radius:9px;background:#f1e6d5;margin:10px 0;image-rendering:auto}
+
+.guestbook{margin-top:12px;padding-top:12px;border-top:1px solid #e8dac6}
+.guestbook>b{font-size:12px}
+.guestbook textarea{display:block;width:100%;min-height:64px;resize:vertical;margin:8px 0;padding:9px;border:1px solid #ddcdb7;border-radius:8px;background:#fffdf8;color:#45352d;font:12px "DM Sans",sans-serif}
+.guestbook-entry{padding:8px 0;border-bottom:1px solid #eadfce}
+.guestbook-entry b{font-size:11px}.guestbook-entry p{margin:4px 0;color:#59483a;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}.guestbook-entry small{font-size:9px;color:#a08a73;letter-spacing:0}
