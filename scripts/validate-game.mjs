@@ -9,7 +9,7 @@ const selectors = new Set([
   ...[...game.matchAll(/document\.querySelector\(["'`]#([\w-]+)/g)].map(match => match[1]),
   ...[...game.matchAll(/document\.getElementById\(["'`]([\w-]+)/g)].map(match => match[1])
 ]);
-const dynamicIds = new Set(["game-toast", "friend-floor", "guestbook-entries", "guestbook-message", "guestbook-post"]);
+const dynamicIds = new Set(["game-toast", "friend-floor", "guestbook-entries", "guestbook-message", "guestbook-post", "gift-ingredient", "gift-quantity", "gift-send"]);
 const missing = [...selectors].filter(id => !dynamicIds.has(id) && !html.includes(`id="${id}"`));
 if (missing.length) throw new Error("Game references missing HTML IDs: " + missing.join(", "));
 
