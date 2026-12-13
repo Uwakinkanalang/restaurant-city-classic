@@ -218,6 +218,8 @@ try {
   await visitorPage.locator("#friends [data-visit-friend]").waitFor({state:"visible",timeout:10000});
   await visitorPage.locator("#friends [data-visit-friend]").click();
   await visitorPage.locator("#friend-floor").waitFor({state:"visible",timeout:10000});
+  const visitViewport=await visitorPage.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  assert.ok(visitViewport.scrollWidth<=visitViewport.width+1,"friend visit scene should fit mobile screens: "+JSON.stringify(visitViewport));
   await page.evaluate(()=>refreshRecentVisits());
   await page.locator("#recent-visits .recent-visit").filter({hasText:visitorName}).waitFor({state:"visible",timeout:10000});
   const visitorBefore=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
