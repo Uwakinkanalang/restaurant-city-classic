@@ -69,3 +69,8 @@ CREATE TABLE IF NOT EXISTS rc_gifts (
   claimed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS rc_gifts_receiver_idx ON rc_gifts(receiver_id,status,created_at DESC);
+
+ALTER TABLE rc_players ADD COLUMN IF NOT EXISTS discord_id TEXT;
+ALTER TABLE rc_players ADD COLUMN IF NOT EXISTS discord_username TEXT;
+ALTER TABLE rc_players ADD COLUMN IF NOT EXISTS discord_avatar TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS rc_players_discord_id_unique_idx ON rc_players(discord_id) WHERE discord_id IS NOT NULL;
