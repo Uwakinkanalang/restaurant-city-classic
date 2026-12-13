@@ -47,6 +47,12 @@
 .quest-row button{font-size:10px;padding:7px 9px;white-space:nowrap}.quest-row button:disabled{opacity:.55}
 
 #friend-floor{display:block;width:100%;height:auto;max-height:390px;border-radius:9px;background:#f1e6d5;margin:10px 0;image-rendering:auto}
+.visit-hint{margin:7px 0;color:#806c56;font-size:11px;line-height:1.45}
+.visit-controls{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 10px}
+.visit-controls>div{display:flex;gap:4px}
+.visit-controls button{width:38px;height:34px;padding:0;border:1px solid #d8c4a8;background:#fffaf1;color:#674f39;font-size:17px;box-shadow:0 2px 0 #d6c2a6}
+.visit-controls button:active{transform:translateY(2px);box-shadow:none}
+#friend-floor{cursor:crosshair;touch-action:manipulation}
 
 .guestbook{margin-top:12px;padding-top:12px;border-top:1px solid #e8dac6}
 .guestbook>b{font-size:12px}
