@@ -586,7 +586,7 @@ async function accountAction(mode){
     const remote=await api("/api/save");
     if(remote.save){if(confirm("A cloud restaurant already exists. Load it now?"))await loadCloudSave();else await cloudSave();}
     else await cloudSave();
-    refreshLeaderboard();refreshFriends();
+    refreshLeaderboard();refreshFriends();refreshGifts();
   }catch(error){accountMessage(error.message);}
 }
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
@@ -606,7 +606,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&am
  try{const result=await api("/api/guestbook/"+owner,{method:"POST",body:JSON.stringify({message})});accountMessage(result.message);input.value="";const data=await api("/api/guestbook/"+owner);document.querySelector("#guestbook-entries").innerHTML=renderGuestbookEntries(data.entries);}
  catch(error){accountMessage(error.message);}
 });
-if(cloudPlayer)refreshFriends();if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
+if(cloudPlayer){refreshFriends();refreshGifts();}if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
   catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
   refreshLeaderboard();
 })();
@@ -646,7 +646,30 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
     const ownerId=Number(visit.dataset.visitFriend),data=await api("/api/visit/"+ownerId),r=data.restaurant,box=document.querySelector("#friend-visit"),guestbook=await api("/api/guestbook/"+ownerId);
     const counts={};for(const t of r.things||[])counts[t[0]]=(counts[t[0]]||0)+1;
     const labels=Object.entries(counts).map(([id,count])=>{const def=catalog.find(x=>x[0]===id);return '<span class="visit-item">'+escapeHtml(def?.[2]||"🏠")+' '+escapeHtml(def?.[1]||id)+' ×'+count+'</span>';}).join("");
-    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><canvas id="friend-floor" width="600" height="390" aria-label="Friend restaurant floor preview"></canvas><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div><div class="guestbook"><b>Guestbook</b><div id="guestbook-entries">'+renderGuestbookEntries(guestbook.entries)+'</div><textarea id="guestbook-message" maxlength="180" placeholder="Leave a kind note for the owner…"></textarea><button id="guestbook-post" data-owner="'+ownerId+'">Post guestbook note</button></div>';drawFriendFloor(r.things||[],!!r.expanded);
+    box.innerHTML='<b>'+escapeHtml(r.name)+'</b><p class="muted">Owned by '+escapeHtml(r.owner)+' · Level '+Number(r.level)+'</p><p>⭐ '+Number(r.reputation)+' reputation · '+Number(r.things?.length||0)+' furniture pieces</p><canvas id="friend-floor" width="600" height="390" aria-label="Friend restaurant floor preview"></canvas><div class="visit-items">'+(labels||'<span class="muted">This restaurant is still being decorated.</span>')+'</div><div class="gift-send"><b>Send an ingredient gift</b><select id="gift-ingredient">'+ingredients.map(item=>'<option value="'+item.id+'">'+item.emoji+' '+item.name+'</option>').join("")+'</select><input id="gift-quantity" type="number" min="1" max="5" value="2"><button id="gift-send" data-owner="'+ownerId+'">Send gift</button></div><div class="guestbook"><b>Guestbook</b><div id="guestbook-entries">'+renderGuestbookEntries(guestbook.entries)+'</div><textarea id="guestbook-message" maxlength="180" placeholder="Leave a kind note for the owner…"></textarea><button id="guestbook-post" data-owner="'+ownerId+'">Post guestbook note</button></div>';drawFriendFloor(r.things||[],!!r.expanded);
   }catch(error){accountMessage(error.message);}}
 });
 if(cloudPlayer)refreshFriends();
+
+function renderGuestbookEntries(entries){
+ return entries.length?entries.map(entry=>'<div class="guestbook-entry"><b>'+escapeHtml(entry.username)+'</b><p>'+escapeHtml(entry.message)+'</p><small>'+new Date(entry.created_at).toLocaleDateString()+'</small></div>').join(""):'<p class="muted">No guestbook notes yet. Be the first to leave one.</p>';
+}
+async function refreshGifts(){
+ const target=document.querySelector("#gift-inbox");if(!target)return;
+ if(!cloudPlayer){target.innerHTML="";return;}
+ try{const data=await api("/api/gifts");target.innerHTML=data.gifts.length?'<b>Gift box</b>'+data.gifts.map(gift=>{const item=ingredients.find(x=>x.id===gift.ingredient_id);return '<div class="gift-row"><span>'+escapeHtml(gift.username)+' sent '+escapeHtml(item?.name||gift.ingredient_id)+' ×'+Number(gift.quantity)+'</span><button data-claim-gift="'+Number(gift.id)+'">Claim</button></div>';}).join(""):'<p class="muted">Your gift box is empty.</p>';}
+ catch(error){target.textContent=error.message;}
+}
+document.querySelector("#gift-inbox")?.addEventListener("click",async event=>{
+ const button=event.target.closest("[data-claim-gift]");if(!button)return;
+ try{const result=await api("/api/gifts/claim",{method:"POST",body:JSON.stringify({giftId:Number(button.dataset.claimGift)})});const gift=result.gift;state.inventory[gift.ingredient_id]=(state.inventory[gift.ingredient_id]||0)+Number(gift.quantity);renderPantry();save();accountMessage("Gift claimed: "+gift.ingredient_id+" ×"+gift.quantity);refreshGifts();}
+ catch(error){accountMessage(error.message);}
+});
+document.querySelector("#friend-visit")?.addEventListener("click",async event=>{
+ const giftButton=event.target.closest("#gift-send");
+ if(giftButton){const owner=Number(giftButton.dataset.owner),ingredientId=document.querySelector("#gift-ingredient")?.value,quantity=Number(document.querySelector("#gift-quantity")?.value||1);try{const result=await api("/api/gifts",{method:"POST",body:JSON.stringify({receiverId:owner,ingredientId,quantity})});accountMessage(result.message);}catch(error){accountMessage(error.message);}return;}
+ const button=event.target.closest("#guestbook-post");if(!button)return;
+ const owner=Number(button.dataset.owner),input=document.querySelector("#guestbook-message"),message=input?.value.trim();if(!message)return;
+ try{const result=await api("/api/guestbook/"+owner,{method:"POST",body:JSON.stringify({message})});accountMessage(result.message);input.value="";const data=await api("/api/guestbook/"+owner);document.querySelector("#guestbook-entries").innerHTML=renderGuestbookEntries(data.entries);}
+ catch(error){accountMessage(error.message);}
+});
