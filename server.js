@@ -202,7 +202,7 @@ async function route(req,res,url) {
         const gift=await client.query("SELECT ingredient_id,quantity FROM rc_gifts WHERE id=$1 AND receiver_id=$2 AND status='pending' FOR UPDATE",[giftId,player.id]);
         if(!gift.rows.length){await client.query("ROLLBACK");return json(res,404,{error:"That gift has already been claimed or is unavailable."});}
         const item=gift.rows[0];
-        const credit=await client.query("UPDATE rc_saves SET save_data=jsonb_set(COALESCE(save_data,'{}'::jsonb),'{inventory}',COALESCE(save_data->'inventory','{}'::jsonb)||jsonb_build_object($2,COALESCE((save_data->'inventory'->>$2)::int,0)+$3),true),version=version+1,updated_at=now() WHERE player_id=$1 RETURNING version",[player.id,item.ingredient_id,item.quantity]);
+        const credit=await client.query("UPDATE rc_saves SET save_data=jsonb_set(COALESCE(save_data,'{}'::jsonb),'{inventory}',COALESCE(save_data->'inventory','{}'::jsonb)||jsonb_build_object($2::text,COALESCE((save_data->'inventory'->>($2::text))::int,0)+$3::int),true),version=version+1,updated_at=now() WHERE player_id=$1 RETURNING version",[player.id,item.ingredient_id,item.quantity]);
         if(!credit.rows.length){await client.query("ROLLBACK");return json(res,409,{error:"Create a restaurant save before claiming gifts."});}
         await client.query("UPDATE rc_gifts SET status='claimed',claimed_at=now() WHERE id=$1",[giftId]);
         await client.query("COMMIT");
