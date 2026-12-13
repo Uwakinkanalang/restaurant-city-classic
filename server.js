@@ -181,7 +181,7 @@ async function route(req,res,url) {
       try{
         await client.query("BEGIN");
         await client.query("SELECT pg_advisory_xact_lock($1::bigint)",[player.id]);
-        const friend=await client.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,receiverId]);
+        const friend=await client.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1::bigint,$2::bigint) AND player_high=GREATEST($1::bigint,$2::bigint)",[player.id,receiverId]);
         if(!friend.rows.length){await client.query("ROLLBACK");return json(res,403,{error:"You can send gifts to friends only."});}
         const sent=await client.query("SELECT count(*)::int AS total FROM rc_gifts WHERE sender_id=$1 AND created_at>now()-interval '1 day'",[player.id]);
         if(sent.rows[0].total>=5){await client.query("ROLLBACK");return json(res,429,{error:"Daily gift limit reached. Try again tomorrow."});}
@@ -214,7 +214,7 @@ async function route(req,res,url) {
       const ownerId=Number(url.pathname.slice("/api/guestbook/".length));
       if(!Number.isSafeInteger(ownerId)||ownerId<1)return json(res,400,{error:"Invalid restaurant owner."});
       if(ownerId!==Number(player.id)){
-        const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,ownerId]);
+        const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1::bigint,$2::bigint) AND player_high=GREATEST($1::bigint,$2::bigint)",[player.id,ownerId]);
         if(!friend.rows.length)return json(res,403,{error:"Guestbooks are visible to friends only."});
       }
       const entries=await pool.query("SELECT g.id,g.message,g.created_at,p.username FROM rc_guestbook_entries g JOIN rc_players p ON p.id=g.author_id WHERE g.owner_id=$1 ORDER BY g.created_at DESC LIMIT 20",[ownerId]);
@@ -226,7 +226,7 @@ async function route(req,res,url) {
       if(!Number.isSafeInteger(ownerId)||ownerId<1)return json(res,400,{error:"Invalid restaurant owner."});
       if(!message)return json(res,400,{error:"Write a short note first."});
       if(ownerId===Number(player.id))return json(res,400,{error:"You cannot leave a note on your own guestbook."});
-      const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,ownerId]);
+      const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1::bigint,$2::bigint) AND player_high=GREATEST($1::bigint,$2::bigint)",[player.id,ownerId]);
       if(!friend.rows.length)return json(res,403,{error:"You can leave notes for friends only."});
       const recent=await pool.query("SELECT count(*)::int AS total FROM rc_guestbook_entries WHERE author_id=$1 AND created_at>now()-interval '1 day'",[player.id]);
       if(recent.rows[0].total>=10)return json(res,429,{error:"Daily guestbook limit reached. Try again tomorrow."});
@@ -237,7 +237,7 @@ async function route(req,res,url) {
       if(!player)return json(res,401,{error:"Sign in to visit restaurants."});
       const hostId=Number(url.pathname.slice("/api/visit/".length));
       if(!Number.isSafeInteger(hostId)||hostId<1)return json(res,400,{error:"Invalid restaurant owner."});
-      const friendship=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,hostId]);
+      const friendship=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1::bigint,$2::bigint) AND player_high=GREATEST($1::bigint,$2::bigint)",[player.id,hostId]);
       if(!friendship.rows.length)return json(res,403,{error:"You can only visit a friend's restaurant."});
       const result=await pool.query("SELECT p.username,s.restaurant_name,s.level,s.coins,s.reputation,s.save_data,s.updated_at FROM rc_players p JOIN rc_saves s ON s.player_id=p.id WHERE p.id=$1",[hostId]);
       if(!result.rows.length)return json(res,404,{error:"That restaurant has no saved progress yet."});
