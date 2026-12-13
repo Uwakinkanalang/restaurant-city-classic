@@ -131,7 +131,9 @@ try {
   const registrationState=await page.evaluate(()=>({signedInHidden:document.querySelector("#account-signed-in")?.hidden,status:document.querySelector("#account-status")?.textContent}));
   assert.equal(registrationState.signedInHidden,false,"browser account registration failed: "+registrationState.status+" pageErrors="+pageErrors.join(" | "));
   await page.waitForFunction(async()=>{const response=await fetch("/api/save");const data=await response.json();return data.save&&Number(data.save.served)>0;},undefined,{timeout:10000});
-  let cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
+  let cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return {status:response.status,data:await response.json()};});
+  assert.ok(cloud.data?.save,"cloud save missing after registration: "+JSON.stringify(cloud)+" status="+await page.locator("#account-status").textContent());
+  cloud=cloud.data;
   assert.equal(cloud.save.served,saved.served,"account registration should upload local gameplay progress");
   assert.ok(cloud.save.things.some(thing=>thing[0]==="plant"),"cloud save should include placed furniture");
   assert.ok(cloud.save.staff.some(employee=>employee.role==="cook"),"cloud save should include hired staff");
