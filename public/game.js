@@ -465,13 +465,14 @@ function moveGuest(guest,dt) {
 function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
   const customer=customerTypes.find(x=>x.id===guest.customerType)||customerTypes[0];
-  const payment=(state.prices[dish.id]||dish.price)+customer.tip;
+  const menuPrice=state.prices[dish.id]||dish.price;
+  const payment=menuPrice+customer.tip;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
   progressContracts(guest,dish,payment,customer);
-  state.happy=clamp(state.happy+2+(["vip","celebrity"].includes(customer.id)?2:0),0,100);
-  const stars=state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2;
-  addReview(customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":["vip","celebrity"].includes(customer.id)?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
+  state.happy=clamp(state.happy+2+(["vip","celebrity"].includes(customer.id)?2:0)+(menuPrice<dish.price*.8?1:0)-(menuPrice>dish.price*1.5?4:0),0,100);
+  const stars=clamp((state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2)-(menuPrice>dish.price*1.5?1:0),1,5);
+  addReview(menuPrice>dish.price*1.5?"Good food, but the price felt a little high.":customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":["vip","celebrity"].includes(customer.id)?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
   state.guests.splice(index,1);renderMenu();
   if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
   rewardGoals();
