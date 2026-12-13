@@ -81,6 +81,34 @@ try {
   const floorState=await page.evaluate(()=>({selected:state.selected,placing:state.placing,things:state.things}));
   assert.ok(saved.things.some(thing => thing[0] === "plant" && !((thing[1]===10&&thing[2]===1)||(thing[1]===1&&thing[2]===1))), "floor click should place a new plant; bounds="+JSON.stringify(floorBounds)+" active="+await plantButton.evaluate(node=>node.className)+" saved="+JSON.stringify(saved.things)+" live="+JSON.stringify(floorState)+" pageErrors="+pageErrors.join(" | "));
 
+  await page.locator('#staff [data-hire="cook"]').click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
+  assert.ok(saved.staff.some(employee=>employee.role==="cook"),"hiring a cook should add staff and persist");
+
+  const movePlan=await page.evaluate(()=>{
+    const plant=state.things.find(thing=>thing[0]==="plant"&&!((thing[1]===10&&thing[2]===1)||(thing[1]===1&&thing[2]===1)));
+    const candidates=[[8,5],[9,5],[10,5],[11,5],[8,6],[9,6],[10,6],[11,6],[7,5],[7,6]];
+    const destination=candidates.find(([col,row])=>!state.things.some(thing=>thing[1]===col&&thing[2]===row));
+    return {from:[plant[1],plant[2]],to:destination};
+  });
+  async function clickFloorTile(col,row){
+    const point=await page.evaluate(([c,r])=>{const [x,y]=isoPoint(c,r);return {x:x+3,y:y+3};},[col,row]);
+    const bounds=await floor.boundingBox();
+    await page.mouse.click(bounds.x+point.x*bounds.width/900,bounds.y+point.y*bounds.height/600);
+  }
+  await page.locator("#move-mode").click();
+  await clickFloorTile(...movePlan.from);
+  await clickFloorTile(...movePlan.to);
+  const moved=await page.evaluate(([col,row])=>state.things.some(thing=>thing[0]==="plant"&&thing[1]===col&&thing[2]===row),movePlan.to);
+  assert.ok(moved,"move mode should relocate the selected furniture");
+
+  const saleBefore=await page.evaluate(()=>({coins:state.coins,refund:Math.floor(catalog.find(entry=>entry[0]==="plant")[3]*.5)}));
+  await page.locator("#sell-mode").click();
+  await clickFloorTile(...movePlan.to);
+  const saleAfter=await page.evaluate(()=>({coins:state.coins,things:state.things}));
+  assert.equal(saleAfter.coins,saleBefore.coins+saleBefore.refund,"selling furniture should refund half its purchase price");
+  assert.ok(!saleAfter.things.some(thing=>thing[0]==="plant"&&thing[1]===movePlan.to[0]&&thing[2]===movePlan.to[1]),"sold furniture should leave the floor");
+
   await page.locator("#order-board .order-row").first().waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, undefined, { timeout: 45000 });
   await page.waitForFunction(() => Number(JSON.parse(localStorage.getItem("rc-save") || "{}").served || 0) > 0, undefined, { timeout: 7000 });
