@@ -95,7 +95,7 @@ function drawFloor() {
     ctx.fillStyle=guest.color;ctx.beginPath();ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#f0c9a5";ctx.beginPath();ctx.arc(x,y-13,8,0,Math.PI*2);ctx.fill();
     ctx.fillStyle="#45352d";ctx.beginPath();ctx.arc(x-2.5,y-14,1,0,Math.PI*2);ctx.arc(x+2.5,y-14,1,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.fillText(guest.phase==="waiting"?"…":guest.phase==="preparing"?"🍳":guest.phase==="eating"?"♥":"·",x,y-29);
+    ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.fillText(guest.phase==="waiting"?(recipes.find(r=>r.id===guest.order)?.emoji||"…"):guest.phase==="preparing"?"🍳":guest.phase==="eating"?"♥":"·",x,y-29);
   }
   if(state.placing){
     for(let col=0;col<COLS;col++)for(let row=0;row<ROWS;row++){const [x,y]=isoPoint(col,row);diamond(x,y,"#d9785d18","#d9785d");}
@@ -235,7 +235,7 @@ function moveGuest(guest,dt) {
 }
 function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
-  const payment=dish.price;
+  const payment=dish.price-dish.cost;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep++;
   state.happy=clamp(state.happy+2,0,100);
