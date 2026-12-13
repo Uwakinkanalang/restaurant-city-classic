@@ -225,6 +225,8 @@ try {
   await page.evaluate(()=>refreshFriends());
   await page.locator("#friends [data-accept-friend]").waitFor({state:"visible",timeout:10000});
   await page.locator("#friends [data-accept-friend]").click();
+  await page.waitForFunction(async username=>{const response=await fetch("/api/friends");const data=await response.json();return data.friends?.some(friend=>friend.username===username);},visitorName,{timeout:10000});
+  await visitorPage.waitForFunction(async username=>{const response=await fetch("/api/friends");const data=await response.json();return data.friends?.some(friend=>friend.username===username);},username,{timeout:10000});
   await page.evaluate(()=>refreshFriends());
   await visitorPage.evaluate(()=>refreshFriends());
   const hostPresence=await page.evaluate(async()=>{const response=await fetch("/api/friends");return {status:response.status,data:await response.json()};});
