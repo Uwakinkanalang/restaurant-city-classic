@@ -1,6 +1,7 @@
 const canvas = document.querySelector("#floor");
 const ctx = canvas.getContext("2d");
-const WIDTH = 900, HEIGHT = 600, COLS = 12, ROWS = 8, TILE = 62, OX = 78, OY = 48;
+const WIDTH = 900, HEIGHT = 600, TILE = 62, OX = 78, OY = 48;
+let COLS=12,ROWS=8;
 const DAY_LENGTH = 120;
 const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75}];
 const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,needs:{flour:2,strawberry:2}}];
@@ -24,7 +25,7 @@ const catalog = [
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
-  name: "The Cozy Spoon", selected: "table", placing: false, paused: false,
+  name: "The Cozy Spoon", selected: "table", placing: false, paused: false, expanded:false,
   staff: [], menu: ["burger","salad"], achievements:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false
@@ -57,7 +58,8 @@ function save() {
   const snapshot = { ...state, guests: [] };
   localStorage.setItem("rc-save", JSON.stringify(snapshot));
 }
-const ISO_W=72, ISO_H=36, ISO_CX=450, ISO_TOP=92;
+let ISO_W=72, ISO_H=36;const ISO_CX=450, ISO_TOP=92;
+if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}
 function isoPoint(col,row){
   return [ISO_CX+(col-row)*ISO_W/2,ISO_TOP+(col+row)*ISO_H/2];
 }
@@ -173,7 +175,22 @@ function renderStats() {
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
   }
-  renderGoals();renderAchievements();
+  renderGoals();renderAchievements();renderExpansion();
+}
+function renderExpansion(){
+  const panel=document.querySelector("#expansion-status");if(!panel)return;
+  const button=document.querySelector("#expand-restaurant");
+  if(state.expanded){panel.textContent="Expanded restaurant · 16 × 10 floor";if(button)button.textContent="Expansion complete";if(button)button.disabled=true;return;}
+  panel.textContent=state.level<5?"Unlock at restaurant level 5":"Your next room is ready to unlock.";
+  if(button){button.textContent=state.level<5?"Unlock at level 5":"Expand · "+money(3000);button.disabled=state.level<5||state.coins<3000;}
+}
+function expandRestaurant(){
+  if(state.expanded)return;
+  if(state.level<5){toast("Reach restaurant level 5 to expand.");return;}
+  if(state.coins<3000){toast("You need "+money(3000)+" to expand.");return;}
+  state.coins-=3000;state.expanded=true;COLS=16;ROWS=10;ISO_W=60;ISO_H=30;
+  state.things.push(["table",13,4],["chair",12,4],["chair",14,4],["table",14,7],["chair",13,7],["chair",15,7],["plant",15,1]);
+  renderExpansion();renderShop();renderStats();drawFloor();save();toast("Restaurant expanded! New seating is ready.");
 }
 function renderShop() {
   document.querySelector("#shop").innerHTML = catalog.map(def => {
@@ -310,5 +327,7 @@ function gameLoop(now) {
   }
   drawFloor();renderStats();requestAnimationFrame(gameLoop);
 }
-renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();requestAnimationFrame(gameLoop);
+renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();
+document.querySelector("#expand-restaurant")?.addEventListener("click",expandRestaurant);
+requestAnimationFrame(gameLoop);
 addEventListener("beforeunload",save);
