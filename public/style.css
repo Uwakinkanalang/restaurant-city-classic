@@ -79,3 +79,6 @@
 .daily-special small{font-size:9px;font-weight:900;letter-spacing:1px;color:#9b6b24}
 .daily-special b{font-family:Georgia,serif;font-size:15px;color:#493522}
 .daily-special span{font-size:11px;line-height:1.5;color:#806a4f}
+
+:where(button,input,select,textarea,canvas,[tabindex]):focus-visible{outline:3px solid #b96f54;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
