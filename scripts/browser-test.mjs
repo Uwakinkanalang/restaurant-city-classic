@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { chromium } from "playwright";
+
+const port = 18767;
+const base = "http://127.0.0.1:" + port;
+const child = spawn(process.execPath, ["server.js"], {
+  env: { ...process.env, PORT: String(port), DATABASE_URL: "" },
+  stdio: ["ignore", "pipe", "pipe"]
+});
+let output = "";
+child.stdout.on("data", chunk => { output += chunk.toString(); });
+child.stderr.on("data", chunk => { output += chunk.toString(); });
+let browser;
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    if (child.exitCode !== null) throw new Error("Server exited before browser test.\n" + output);
+    try {
+      const response = await fetch(base + "/health");
+      if (response.ok) return;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  throw new Error("Game server did not become ready.\n" + output);
+}
+
+try {
+  await waitForServer();
+  browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 950 } });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+
+  await page.goto(base, { waitUntil: "networkidle" });
+  assert.equal(await page.title(), "Restaurant City Classic");
+  assert.equal(await page.locator("#name").textContent(), "The Cozy Spoon");
+  assert.equal(await page.locator("#coins").textContent(), "1250");
+  await page.locator("#floor").waitFor({ state: "visible" });
+
+  await page.locator("#pause").click();
+  assert.match(await page.locator("#open-status").textContent(), /PAUSED/);
+  await page.locator("#pause").click();
+  assert.match(await page.locator("#open-status").textContent(), /OPEN FOR BUSINESS/);
+
+  await page.locator('#menu [data-price-up="burger"]').click();
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
+  assert.equal(saved.prices.burger, 100, "menu price controls should persist");
+
+  const breadBefore = saved.inventory.bread;
+  await page.locator('#pantry [data-stock="bread"]').click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
+  assert.equal(saved.inventory.bread, breadBefore + 5, "pantry purchase should update saved inventory");
+
+  await page.locator('#shop [data-id="plant"]').click();
+  await page.locator("#floor").click({ position: { x: 522, y: 344 } });
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
+  assert.ok(saved.things.some(thing => thing[0] === "plant" && thing[1] === 9 && thing[2] === 5), "floor click should place selected furniture");
+
+  await page.locator("#order-board .order-row").first().waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(() => Number(document.querySelector("#served")?.textContent || 0) > 0, { timeout: 45000 });
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
+  assert.ok(saved.served > 0, "a customer should complete an order and pay");
+  assert.ok(await page.locator("#reviews .review").count() > 0, "serving guests should generate customer feedback");
+  assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
+
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, guest arrival, order completion and customer reviews.");
+} catch (error) {
+  console.error(error);
+  console.error(output);
+  process.exitCode = 1;
+} finally {
+  if (browser) await browser.close();
+  child.kill("SIGTERM");
+}
