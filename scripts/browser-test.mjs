@@ -121,9 +121,10 @@ try {
   const expansion=await page.evaluate(()=>({expanded:state.expanded,cols:COLS,rows:ROWS,coins:state.coins}));
   assert.deepEqual(expansion,{expanded:true,cols:16,rows:10,coins:2000},"level-five expansion should unlock the larger floor and deduct its cost");
   await page.evaluate(()=>renderQuests());
+  const reputationBeforeQuest=await page.evaluate(()=>state.rep);
   await page.locator('#quests [data-quest="grand-opening"]').click();
   const questReward=await page.evaluate(()=>({claimed:state.questsClaimed.includes("grand-opening"),coins:state.coins,rep:state.rep}));
-  assert.deepEqual(questReward,{claimed:true,coins:3500,rep:105},"completing the expansion quest should award coins and reputation");
+  assert.deepEqual(questReward,{claimed:true,coins:3500,rep:reputationBeforeQuest+5},"completing the expansion quest should award coins and five reputation");
 
   await page.locator("#pause").click();
   saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("rc-save")||"{}"));
