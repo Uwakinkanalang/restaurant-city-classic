@@ -44,3 +44,12 @@ CREATE TABLE IF NOT EXISTS rc_restaurant_visits (
   visited_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS rc_visits_host_idx ON rc_restaurant_visits(host_id,visited_at DESC);
+
+CREATE TABLE IF NOT EXISTS rc_guestbook_entries (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  owner_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  author_id BIGINT NOT NULL REFERENCES rc_players(id) ON DELETE CASCADE,
+  message TEXT NOT NULL CHECK(length(message) BETWEEN 1 AND 180),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rc_guestbook_owner_idx ON rc_guestbook_entries(owner_id,created_at DESC);
