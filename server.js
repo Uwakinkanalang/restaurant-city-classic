@@ -228,7 +228,15 @@ async function route(req,res,url) {
   try { const content=await readFile(file); res.writeHead(200,{...securityHeaders,"content-type":types[extname(file)]||"application/octet-stream","cache-control":"no-cache"}); if(req.method==="HEAD")return res.end(); res.end(content); }
   catch { res.writeHead(404,{"content-type":"text/plain; charset=utf-8"});res.end("Not found"); }
 }
-http.createServer(async(req,res)=>{
-  try { await route(req,res,new URL(req.url||"/","http://localhost")); }
-  catch(error){ console.error("Request failed:",error.message); if(!res.headersSent) json(res,error.status||500,{error:error.status?error.message:"Something went wrong. Please try again."}); else res.destroy(); }
-}).listen(port,"0.0.0.0",()=>console.log("Restaurant City Classic on "+port));
+async function start(){
+  if(pool){
+    const schema=await readFile(new URL("./migrations/001_init.sql",import.meta.url),"utf8");
+    await pool.query(schema);
+    console.log("Restaurant City database schema is ready.");
+  }
+  http.createServer(async(req,res)=>{
+    try { await route(req,res,new URL(req.url||"/","http://localhost")); }
+    catch(error){ console.error("Request failed:",error.message); if(!res.headersSent) json(res,error.status||500,{error:error.status?error.message:"Something went wrong. Please try again."}); else res.destroy(); }
+  }).listen(port,"0.0.0.0",()=>console.log("Restaurant City Classic on "+port));
+}
+start().catch(error=>{console.error("Startup failed:",error.message);process.exit(1);});
