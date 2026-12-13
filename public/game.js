@@ -651,9 +651,6 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
 });
 if(cloudPlayer)refreshFriends();
 
-function renderGuestbookEntries(entries){
- return entries.length?entries.map(entry=>'<div class="guestbook-entry"><b>'+escapeHtml(entry.username)+'</b><p>'+escapeHtml(entry.message)+'</p><small>'+new Date(entry.created_at).toLocaleDateString()+'</small></div>').join(""):'<p class="muted">No guestbook notes yet. Be the first to leave one.</p>';
-}
 async function refreshGifts(){
  const target=document.querySelector("#gift-inbox");if(!target)return;
  if(!cloudPlayer){target.innerHTML="";return;}
