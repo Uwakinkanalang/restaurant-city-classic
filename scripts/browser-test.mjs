@@ -153,6 +153,8 @@ try {
   await page.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
   cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
   assert.equal(cloud.save.served,saved.served,"sign-in should restore the saved restaurant");
+  await page.evaluate(()=>refreshLeaderboard());
+  await page.locator("#leaderboard .leader-row").filter({hasText:username}).waitFor({state:"visible",timeout:10000});
 
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(150);
@@ -216,7 +218,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, leaderboard ranking, mobile layout, friend requests, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
