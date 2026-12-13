@@ -154,6 +154,8 @@ try {
   assert.ok(await page.evaluate(()=>state.menu.includes("herbchicken")),"the unlocked herb-roasted chicken should be selectable on the menu");
   const lateGameGuests=await page.evaluate(()=>customerTypes.filter(type=>type.unlock<=state.level).map(type=>type.id));
   assert.ok(lateGameGuests.includes("blogger")&&lateGameGuests.includes("travelcritic"),"late-game progress should unlock food bloggers and travel critics");
+  const lateGameContracts=await page.evaluate(()=>contractDefinitions.filter(contract=>["herbchicken","tropicalbowl"].includes(contract.id)).length);
+  assert.equal(lateGameContracts,2,"both late-game dishes should have rotating daily contracts");
   await page.locator('#menu [data-price-up="herbchicken"]').click();
   const lateGamePrice=await page.evaluate(()=>state.prices.herbchicken);
   assert.equal(lateGamePrice,215,"late-game recipes should support individual menu pricing");
