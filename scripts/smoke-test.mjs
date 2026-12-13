@@ -22,7 +22,7 @@ try{
   assert.match(html,/leaderboard/);
   const css=await fetch(base+"/style.css");
   assert.equal(css.status,200);
-  const traversal=await fetch(base+"/%2e%2e/server.js");
+  const traversal=await fetch(base+"/..%2fserver.js");
   assert.equal(traversal.status,403,"static server must block path traversal");
   console.log("Smoke tests passed: health, homepage, account UI, stylesheet and path traversal protection.");
 }finally{
