@@ -21,7 +21,7 @@ Open http://localhost:8080. The app can still be played without a database using
 - Manage eleven recipes, including espresso, strawberry waffles, herb-roasted chicken and tropical fruit bowls, ingredient stock and the stations required to cook each dish. A rotating daily featured dish attracts more orders and pays a bonus.
 - Set individual dish prices, view estimated margins, and balance order revenue against guest happiness.
 - Unlock the oven, fryer, blender and espresso machine as the restaurant levels up.
-- Welcome regulars, food critics, VIPs, family groups and celebrity guests, each with different patience and tip behavior. Guest traffic scales with restaurant progress.
+- Welcome regulars, food critics, VIPs, family groups, celebrity guests, food bloggers and travel critics, each with different patience and tip behavior. Guest traffic scales with restaurant progress.
 - Track live customer orders, service status, daily progress and a changing restaurant star rating.
 - Hire and dismiss cooks, waiters and cleaners; staff provide service bonuses and receive daily wages.
 - Complete rotating daily goals, special contracts and 12 long-term quests for bonus coins.
