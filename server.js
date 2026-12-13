@@ -12,13 +12,17 @@ const root = resolve(process.cwd(), "public");
 const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml", ".json":"application/json; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg" };
 const rate = new Map();
-const securityHeaders = { "x-content-type-options":"nosniff", "x-frame-options":"DENY", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains" };
+const securityHeaders = { "x-content-type-options":"nosniff", "x-frame-options":"DENY", "referrer-policy":"strict-origin-when-cross-origin", "permissions-policy":"camera=(), microphone=(), geolocation=()", "strict-transport-security":"max-age=31536000; includeSubDomains", "content-security-policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'", "cross-origin-opener-policy":"same-origin", "x-dns-prefetch-control":"off" };
 const json = (res, status, data, extra={}) => { res.writeHead(status, { ...securityHeaders, "content-type":"application/json; charset=utf-8", "cache-control":"no-store", ...extra }); res.end(JSON.stringify(data)); };
 const hash = value => createHash("sha256").update(value).digest("hex");
 function limited(req, res) {
   const ip = req.socket.remoteAddress || "unknown", now = Date.now(), old = rate.get(ip) || { count:0, start:now };
   if (now-old.start > 60000) { old.count=0; old.start=now; }
   old.count++; rate.set(ip,old);
+  if (rate.size > 5000) {
+    for (const [key,entry] of rate) if (now-entry.start > 120000) rate.delete(key);
+    while (rate.size > 5000) rate.delete(rate.keys().next().value);
+  }
   if (old.count > 90) { json(res,429,{error:"Too many requests. Please wait a moment."}); return true; }
   return false;
 }
@@ -28,7 +32,7 @@ async function body(req, max=2_000_000) {
 }
 function cookie(req) {
   const part=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("rc_session="));
-  return part ? decodeURIComponent(part.slice(11)) : "";
+  return part ? part.slice(11) : "";
 }
 async function playerFor(req) {
   if (!pool) return null;
@@ -226,7 +230,7 @@ async function route(req,res,url) {
   const file=resolve(root,"."+pathname);
   if(file!==root && !file.startsWith(root+sep)) return json(res,403,{error:"Forbidden."});
   try { const content=await readFile(file); res.writeHead(200,{...securityHeaders,"content-type":types[extname(file)]||"application/octet-stream","cache-control":"no-cache"}); if(req.method==="HEAD")return res.end(); res.end(content); }
-  catch { res.writeHead(404,{"content-type":"text/plain; charset=utf-8"});res.end("Not found"); }
+  catch { res.writeHead(404,{...securityHeaders,"content-type":"text/plain; charset=utf-8","cache-control":"no-store"});res.end("Not found"); }
 }
 async function start(){
   if(pool){
