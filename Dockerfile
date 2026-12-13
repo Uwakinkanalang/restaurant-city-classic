@@ -1,6 +1,8 @@
 FROM node:22-alpine
 WORKDIR /app
-COPY package.json server.js ./
+COPY package.json ./
+RUN npm install --omit=dev
+COPY server.js ./
 COPY public ./public
 RUN node --check public/game.js && node --check server.js
 ENV NODE_ENV=production
