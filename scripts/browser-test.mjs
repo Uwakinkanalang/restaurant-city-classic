@@ -179,11 +179,26 @@ try {
   await visitorPage.waitForFunction(([col,row])=>{const canvas=document.querySelector("#friend-floor");return Number(canvas?.dataset.visitorCol)!==col||Number(canvas?.dataset.visitorRow)!==row;},[visitorBefore.col,visitorBefore.row],{timeout:3000});
   const visitorAfter=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
   assert.notDeepEqual(visitorAfter,visitorBefore,"friend restaurant visit controls should move the visitor avatar");
+
+  await visitorPage.locator("#guestbook-message").fill("Your restaurant looks lovely!");
+  await visitorPage.locator("#guestbook-post").click();
+  await visitorPage.locator(".guestbook-entry").filter({hasText:"Your restaurant looks lovely!"}).waitFor({state:"visible",timeout:10000});
+  const inventoryBeforeGift=await page.evaluate(()=>Number(state.inventory.bread||0));
+  await visitorPage.locator("#gift-ingredient").selectOption("bread");
+  await visitorPage.locator("#gift-quantity").fill("1");
+  await visitorPage.locator("#gift-send").click();
+  await visitorPage.waitForFunction(()=>document.querySelector("#account-status")?.textContent.includes("Gift sent"),undefined,{timeout:10000});
+  await page.evaluate(()=>refreshGifts());
+  await page.locator("#gift-inbox [data-claim-gift]").waitFor({state:"visible",timeout:10000});
+  await page.locator("#gift-inbox [data-claim-gift]").click();
+  await page.waitForFunction(()=>document.querySelector("#account-status")?.textContent.includes("Gift claimed"),undefined,{timeout:10000});
+  const inventoryAfterGift=await page.evaluate(()=>Number(state.inventory.bread||0));
+  assert.equal(inventoryAfterGift,inventoryBeforeGift+1,"claiming a friend gift should add the ingredient to pantry inventory");
   await visitorContext.close();
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests and walkable restaurant visits.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests, walkable restaurant visits, guestbook posts and ingredient gifts.");
 } catch (error) {
   console.error(error);
   console.error(output);
