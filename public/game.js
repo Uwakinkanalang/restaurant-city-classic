@@ -3,7 +3,7 @@ const ctx = canvas.getContext("2d");
 const WIDTH = 900, HEIGHT = 600, COLS = 12, ROWS = 8, TILE = 62, OX = 78, OY = 48;
 const DAY_LENGTH = 120;
 const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75}];
-const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,needs:{flour:2,strawberry:2}}];
+const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,needs:{flour:2,strawberry:2}}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat"],
@@ -132,12 +132,12 @@ function renderPantry(){
   panel.querySelectorAll("[data-stock]").forEach(btn=>btn.addEventListener("click",()=>buyIngredient(btn.dataset.stock)));
 }
 function buyIngredient(id){const ing=ingredients.find(x=>x.id===id);if(!ing)return;if(state.coins<ing.price){toast("Not enough coins to restock "+ing.name+".");return;}state.coins-=ing.price;state.inventory[id]=(state.inventory[id]||0)+5;renderPantry();renderStats();save();toast("Restocked 5 "+ing.name+".");}
-function consumeIngredients(recipe){for(const [id,qty] of Object.entries(recipe.needs))state.inventory[id]-=qty;renderPantry();}
+function consumeIngredients(recipe){for(const [id,qty] of Object.entries(recipe.needs))state.inventory[id]-=qty;renderPantry();renderMenu();}
 function renderMenu() {
   const panel=document.querySelector("#menu"); if(!panel)return;
-  panel.innerHTML=recipes.map(r=>'<button class="recipe '+(state.menu.includes(r.id)?"active":"")+'" data-recipe="'+r.id+'"><span>'+r.emoji+'</span><b>'+r.name+'</b><small>'+money(r.price)+' · '+r.prep+'s</small></button>').join("");
+  panel.innerHTML=recipes.map(r=>{const locked=state.level<r.unlock;return '<button class="recipe '+(state.menu.includes(r.id)?"active ":"")+(locked?"locked":"")+'" data-recipe="'+r.id+'" '+(locked?"disabled":"")+'><span>'+(locked?"🔒":r.emoji)+'</span><b>'+r.name+'</b><small>'+(locked?"Unlock at level "+r.unlock:money(r.price)+" · "+r.prep+"s")+'</small></button>';}).join("");
   panel.querySelectorAll(".recipe").forEach(btn=>{const recipe=recipes.find(r=>r.id===btn.dataset.recipe);if(recipe&&!canCook(recipe)){btn.classList.add("out-of-stock");btn.title="Out of ingredients";}});
-  panel.querySelectorAll("[data-recipe]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.recipe;if(state.menu.includes(id)){if(state.menu.length===1){toast("Keep at least one dish on the menu.");return;}state.menu=state.menu.filter(x=>x!==id);}else state.menu.push(id);renderMenu();save();}));
+  panel.querySelectorAll("[data-recipe]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.recipe;const recipe=recipes.find(r=>r.id===id);if(!recipe||state.level<recipe.unlock){toast("Reach level "+(recipe?.unlock||1)+" to unlock this dish.");return;}if(state.menu.includes(id)){if(state.menu.length===1){toast("Keep at least one dish on the menu.");return;}state.menu=state.menu.filter(x=>x!==id);}else state.menu.push(id);renderMenu();save();}));
 }
 function hireStaff(roleId) {
   const role=staffRoles.find(x=>x.id===roleId);if(!role)return;
@@ -231,7 +231,7 @@ function spawnGuest() {
   if(!kitchen||!table||state.guests.length>=8) return;
   const slot=state.guests.filter(g=>g.tableX===table[1]&&g.tableY===table[2]).length;
   const offset=slot===0?-0.22:0.22;
-  const choices=recipes.filter(r=>state.menu.includes(r.id)&&canCook(r));
+  const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
   if(!choices.length)return;
   const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
   state.guests.push({
@@ -252,8 +252,8 @@ function serveGuest(guest,index) {
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep++;
   state.happy=clamp(state.happy+2,0,100);
-  state.guests.splice(index,1);
-  if(state.served%8===0){state.level++;state.coins+=100;toast("Level up! Restaurant level "+state.level+" · +¢100");}
+  state.guests.splice(index,1);renderMenu();
+  if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
   rewardGoals();
 }
 let lastFrame=performance.now(),saveClock=0,spawnClock=0;
