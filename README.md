@@ -4,13 +4,14 @@ An original browser-based restaurant management and decorating game inspired by 
 
 ## Run locally
 
-Requires Node.js 20+.
+Requires Node.js 20+ and PostgreSQL.
 
 ```sh
-npm start
+npm install
+DATABASE_URL="postgresql://..." npm start
 ```
 
-Open http://localhost:8080. The app is configured for Railway using the included Dockerfile. Progress is saved in browser local storage on the current device; use the in-game backup controls to export or restore a JSON save.
+Open http://localhost:8080. The app can still be played without a database using local browser storage, but player accounts, cloud saves, friends, restaurant visits and the global leaderboard require `DATABASE_URL`.
 
 ## Gameplay systems
 
@@ -25,8 +26,19 @@ Open http://localhost:8080. The app is configured for Railway using the included
 - Hire and dismiss cooks, waiters and cleaners; staff provide service bonuses and receive daily wages.
 - Complete rotating daily goals and special contracts for bonus coins.
 - Earn achievements, customer reviews, reputation, levels and restaurant expansions.
-- Expand the floor, rename the restaurant, pause service and back up or restore progress.
+- Create player accounts with email and password; passwords are salted and hashed on the server.
+- Sync restaurant progress to PostgreSQL cloud saves and restore it on another device.
+- Add friends by username, accept friend requests, and visit friends' saved restaurant layouts.
+- Compete on the global restaurant leaderboard.
+- Rename, pause, expand, back up and restore your restaurant.
 
-## Current limitations
+## Backend
 
-This is an actively developed single-player game, not yet feature-complete or at parity with the original Restaurant City. Player accounts, server-side/cloud saves, friends, restaurant visits, global leaderboards, broader quest/story progression, richer original character animations, and full browser/device QA are still outstanding. No external database is currently required for the local-save version.
+- Node.js HTTP server with PostgreSQL via `pg`.
+- `rc_players`, `rc_sessions`, `rc_saves`, `rc_friendships`, and `rc_restaurant_visits` tables.
+- HttpOnly session cookies, 30-day sessions, scrypt password hashes, parameterized SQL, request-size checks and basic per-IP API throttling.
+- Railway deploys the Dockerfile and reads the Neon connection from the `DATABASE_URL` environment variable.
+
+## Still in development
+
+This is an actively developed original game and is not feature-complete or at parity with the original Restaurant City. Remaining work includes a richer playable friend-visit scene, gifting/trading, live multiplayer interactions, more quests and events, more original character/furniture animations, accessibility/mobile polish, and full browser/device QA.
