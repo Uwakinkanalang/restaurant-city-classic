@@ -66,3 +66,4 @@ CREATE TABLE IF NOT EXISTS rc_gifts (
   claimed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS rc_gifts_receiver_idx ON rc_gifts(receiver_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS rc_gifts_receiver_idx ON rc_gifts(receiver_id,status,created_at DESC);
