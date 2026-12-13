@@ -152,6 +152,8 @@ try {
   assert.deepEqual(herbReady,{station:true,stock:true},"placing an oven with stocked ingredients should make the late-game dish cookable");
   await page.locator('#menu [data-recipe="herbchicken"]').click();
   assert.ok(await page.evaluate(()=>state.menu.includes("herbchicken")),"the unlocked herb-roasted chicken should be selectable on the menu");
+  const lateGameGuests=await page.evaluate(()=>customerTypes.filter(type=>type.unlock<=state.level).map(type=>type.id));
+  assert.ok(lateGameGuests.includes("blogger")&&lateGameGuests.includes("travelcritic"),"late-game progress should unlock food bloggers and travel critics");
   await page.locator('#menu [data-price-up="herbchicken"]').click();
   const lateGamePrice=await page.evaluate(()=>state.prices.herbchicken);
   assert.equal(lateGamePrice,215,"late-game recipes should support individual menu pricing");
@@ -279,7 +281,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, seven guest-service milestones, visible keyboard focus, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, level-nine and level-ten recipes and quests, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
+  console.log("Browser tests passed: game startup, seven guest-service milestones, visible keyboard focus, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, level-nine and level-ten recipes, quests and guest types, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
