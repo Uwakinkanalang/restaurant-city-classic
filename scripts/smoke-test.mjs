@@ -16,6 +16,8 @@ try{
   assert.equal(health.database,false);
   const home=await fetch(base+"/");
   assert.equal(home.status,200);
+  assert.equal(home.headers.get("x-content-type-options"),"nosniff");
+  assert.equal(home.headers.get("x-frame-options"),"DENY");
   const html=await home.text();
   assert.match(html,/Restaurant City/);
   assert.match(html,/account-form/);
