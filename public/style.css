@@ -30,3 +30,14 @@
 .leader-row{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid #eee5d8;font-size:12px}
 .leader-row span{color:#725b48;text-align:right}
 .leader-row small{grid-column:1/-1;color:#9a846d}
+
+.friend-add{display:flex;gap:8px;margin:12px 0}
+.friend-add input{min-width:0;flex:1;padding:10px;border:1px solid #ddcdb7;border-radius:9px;background:#fffdf8;font:inherit}
+.friend-add button{white-space:nowrap}
+.friend-card{padding:10px 0;border-bottom:1px solid #eee5d8;font-size:12px}
+.friend-card strong{display:block;margin-bottom:4px}
+.friend-card span{color:#8c765e}
+.friend-card button{margin:6px 6px 0 0}
+.friend-visit{margin-top:12px;padding:12px;background:#f8f0e3;border-radius:10px}
+.visit-items{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.visit-item{background:#fffdf8;border:1px solid #eadcc8;border-radius:8px;padding:7px;font-size:11px}
