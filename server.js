@@ -133,7 +133,7 @@ async function route(req,res,url) {
       if(!result.rows.length)return json(res,404,{error:"That restaurant has no saved progress yet."});
       await pool.query("INSERT INTO rc_restaurant_visits(visitor_id,host_id) VALUES($1,$2)",[player.id,hostId]);
       const row=result.rows[0];
-      return json(res,200,{restaurant:{owner:row.username,name:row.restaurant_name,level:row.level,coins:row.coins,reputation:row.reputation,things:row.save_data?.things||[],updatedAt:row.updated_at}});
+      return json(res,200,{restaurant:{owner:row.username,name:row.restaurant_name,level:row.level,coins:row.coins,reputation:row.reputation,things:row.save_data?.things||[],expanded:!!row.save_data?.expanded,updatedAt:row.updated_at}});
     }
     if(url.pathname==="/api/leaderboard" && req.method==="GET"){
       const result=await pool.query("SELECT p.username,s.restaurant_name,s.level,s.reputation,s.coins FROM rc_saves s JOIN rc_players p ON p.id=s.player_id ORDER BY s.level DESC,s.reputation DESC,s.coins DESC LIMIT 50");
