@@ -35,6 +35,7 @@ Open http://localhost:8080. The app can still be played without a database using
 ## Backend
 
 - Node.js HTTP server with PostgreSQL via `pg`.
+- Repeatable, idempotent SQL migration in `migrations/001_init.sql` (`npm run migrate`).
 - `rc_players`, `rc_sessions`, `rc_saves`, `rc_friendships`, and `rc_restaurant_visits` tables.
 - HttpOnly session cookies, 30-day sessions, scrypt password hashes, parameterized SQL, request-size checks and basic per-IP API throttling.
 - Railway deploys the Dockerfile and reads the Neon connection from the `DATABASE_URL` environment variable.
