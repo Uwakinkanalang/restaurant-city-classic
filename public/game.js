@@ -184,7 +184,7 @@ function renderStats() {
     served:state.served, waiting:state.guests.filter(g=>g.phase==="waiting").length,
     earned:money(state.dayEarned), happy:state.happy+"%", name:state.name,
     day:"DAY "+state.day, guests:state.guests.length?state.guests.length+" guests in your restaurant":"Waiting for your first guests",
-    pause:state.paused?"▶ Resume":"Ⅱ Pause", sellMode:state.sellMode?"Cancel selling":"Sell furniture"
+    pause:state.paused?"▶ Resume":"Ⅱ Pause", "sell-mode":state.sellMode?"Cancel selling":"Sell furniture"
   };
   for (const [id,value] of Object.entries(values)) {
     const node=document.getElementById(id); if(node) node.textContent=value;
@@ -241,6 +241,7 @@ function rewardGoals() {
 function sellAt(col,row){
   const index=state.things.findIndex(t=>t[1]===col&&t[2]===row);
   if(index<0){toast("There is no furniture on that tile.");return;}
+  if(state.guests.some(g=>(g.tableX===col&&g.tableY===row)||(g.seatX===col&&g.seatY===row))){toast("Wait until the guests leave before selling this furniture.");return;}
   const [id]=state.things[index],def=item(id);state.things.splice(index,1);
   const refund=Math.floor(def[3]*.5);state.coins+=refund;state.sellMode=false;
   renderShop();renderStats();drawFloor();save();toast("Sold "+def[1]+" for "+money(refund)+".");
@@ -294,7 +295,7 @@ document.querySelector("#import-save")?.addEventListener("change",async event=>{
 document.querySelector("#reset").addEventListener("click",()=>{
   if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
-addEventListener("keydown",event=>{if(event.key==="Escape"&&state.placing){state.placing=false;renderShop();drawFloor();}});
+addEventListener("keydown",event=>{if(event.key==="Escape"&&(state.placing||state.sellMode)){state.placing=false;state.sellMode=false;renderShop();renderStats();drawFloor();}});
 function availableSeat(table){
   let seats=[];
   if(table[0]==="sofa"){
