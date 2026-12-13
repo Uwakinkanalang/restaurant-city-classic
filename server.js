@@ -86,6 +86,55 @@ async function route(req,res,url) {
       await pool.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data,updated_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,now()) ON CONFLICT(player_id) DO UPDATE SET restaurant_name=EXCLUDED.restaurant_name,level=EXCLUDED.level,coins=EXCLUDED.coins,reputation=EXCLUDED.reputation,save_data=EXCLUDED.save_data,updated_at=now()",[player.id,String(save.name||"My Restaurant").slice(0,40),level,coins,reputation,JSON.stringify(save)]);
       return json(res,200,{ok:true,savedAt:new Date().toISOString()});
     }
+    if(url.pathname==="/api/friends" && req.method==="GET"){
+      if(!player)return json(res,401,{error:"Sign in to see your friends."});
+      const [friends,incoming,outgoing]=await Promise.all([
+        pool.query("SELECT p.id,p.username,s.restaurant_name,s.level,s.reputation FROM rc_friendships f JOIN rc_players p ON p.id=CASE WHEN f.player_low=$1 THEN f.player_high ELSE f.player_low END LEFT JOIN rc_saves s ON s.player_id=p.id WHERE f.status='accepted' AND (f.player_low=$1 OR f.player_high=$1) ORDER BY p.username",[player.id]),
+        pool.query("SELECT f.id,p.username FROM rc_friendships f JOIN rc_players p ON p.id=f.requested_by WHERE f.status='pending' AND (f.player_low=$1 OR f.player_high=$1) AND f.requested_by<>$1 ORDER BY f.created_at DESC",[player.id]),
+        pool.query("SELECT f.id,p.username FROM rc_friendships f JOIN rc_players p ON p.id=CASE WHEN f.requested_by=$1 THEN CASE WHEN f.player_low=$1 THEN f.player_high ELSE f.player_low END ELSE f.requested_by END WHERE f.status='pending' AND f.requested_by=$1 AND (f.player_low=$1 OR f.player_high=$1) ORDER BY f.created_at DESC",[player.id])
+      ]);
+      return json(res,200,{friends:friends.rows,incoming:incoming.rows,outgoing:outgoing.rows});
+    }
+    if(req.method==="POST" && url.pathname==="/api/friends/request"){
+      if(!player)return json(res,401,{error:"Sign in to add friends."});
+      const data=await body(req,8000), username=String(data.username||"").trim();
+      if(username.length<2)return json(res,400,{error:"Enter a username."});
+      const found=await pool.query("SELECT id,username FROM rc_players WHERE lower(username)=lower($1)",[username]);
+      if(!found.rows.length)return json(res,404,{error:"No player found with that username."});
+      const other=found.rows[0];if(String(other.id)===String(player.id))return json(res,400,{error:"You cannot add yourself."});
+      const low=Math.min(Number(player.id),Number(other.id)),high=Math.max(Number(player.id),Number(other.id));
+      const existing=await pool.query("SELECT id,status,requested_by FROM rc_friendships WHERE player_low=$1 AND player_high=$2",[low,high]);
+      if(existing.rows.length){
+        const row=existing.rows[0];
+        if(row.status==="accepted")return json(res,409,{error:"You are already friends."});
+        if(String(row.requested_by)!==String(player.id)){
+          await pool.query("UPDATE rc_friendships SET status='accepted',updated_at=now() WHERE id=$1",[row.id]);
+          return json(res,200,{ok:true,message:"Friend request accepted. You are now friends."});
+        }
+        return json(res,409,{error:"Friend request already sent."});
+      }
+      await pool.query("INSERT INTO rc_friendships(player_low,player_high,requested_by) VALUES($1,$2,$3)",[low,high,player.id]);
+      return json(res,200,{ok:true,message:"Friend request sent to "+other.username+"."});
+    }
+    if(req.method==="POST" && url.pathname==="/api/friends/accept"){
+      if(!player)return json(res,401,{error:"Sign in to accept requests."});
+      const data=await body(req,8000), id=Number(data.id);
+      const result=await pool.query("UPDATE rc_friendships SET status='accepted',updated_at=now() WHERE id=$1 AND status='pending' AND requested_by<>$2 AND (player_low=$2 OR player_high=$2) RETURNING id",[id,player.id]);
+      if(!result.rows.length)return json(res,404,{error:"That friend request is no longer available."});
+      return json(res,200,{ok:true,message:"Friend request accepted."});
+    }
+    if(url.pathname.startsWith("/api/visit/") && req.method==="GET"){
+      if(!player)return json(res,401,{error:"Sign in to visit restaurants."});
+      const hostId=Number(url.pathname.slice("/api/visit/".length));
+      if(!Number.isSafeInteger(hostId)||hostId<1)return json(res,400,{error:"Invalid restaurant owner."});
+      const friendship=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,hostId]);
+      if(!friendship.rows.length)return json(res,403,{error:"You can only visit a friend's restaurant."});
+      const result=await pool.query("SELECT p.username,s.restaurant_name,s.level,s.coins,s.reputation,s.save_data,s.updated_at FROM rc_players p JOIN rc_saves s ON s.player_id=p.id WHERE p.id=$1",[hostId]);
+      if(!result.rows.length)return json(res,404,{error:"That restaurant has no saved progress yet."});
+      await pool.query("INSERT INTO rc_restaurant_visits(visitor_id,host_id) VALUES($1,$2)",[player.id,hostId]);
+      const row=result.rows[0];
+      return json(res,200,{restaurant:{owner:row.username,name:row.restaurant_name,level:row.level,coins:row.coins,reputation:row.reputation,things:row.save_data?.things||[],updatedAt:row.updated_at}});
+    }
     if(url.pathname==="/api/leaderboard" && req.method==="GET"){
       const result=await pool.query("SELECT p.username,s.restaurant_name,s.level,s.reputation,s.coins FROM rc_saves s JOIN rc_players p ON p.id=s.player_id ORDER BY s.level DESC,s.reputation DESC,s.coins DESC LIMIT 50");
       return json(res,200,{players:result.rows});
