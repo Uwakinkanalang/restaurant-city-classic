@@ -77,15 +77,18 @@ async function route(req,res,url) {
     if(url.pathname==="/api/save" && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to access your cloud save."});
       const result=await pool.query("SELECT save_data,updated_at FROM rc_saves WHERE player_id=$1",[player.id]);
-      const saved=result.rows[0]?.save_data||null; return json(res,200,{save:saved&&Object.keys(saved).length?saved:null,updatedAt:result.rows[0]?.updated_at||null});
+      const saved=result.rows[0]?.save_data||null; return json(res,200,{save:saved&&Object.keys(saved).length?saved:null,version:result.rows[0]?.version||1,updatedAt:result.rows[0]?.updated_at||null});
     }
     if(url.pathname==="/api/save" && req.method==="PUT"){
       if(!player)return json(res,401,{error:"Sign in to save your restaurant to the cloud."});
       const data=await body(req), save=data.save;
       if(!save || typeof save!=="object" || Array.isArray(save) || !Array.isArray(save.things) || save.things.length>500 || !Number.isFinite(Number(save.coins)) || !Number.isFinite(Number(save.level))) return json(res,400,{error:"That restaurant save is not valid."});
       const level=Math.max(1,Math.min(1000,Math.floor(Number(save.level)))), coins=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.coins)))), reputation=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.rep)||0)));
-      await pool.query("INSERT INTO rc_saves(player_id,restaurant_name,level,coins,reputation,save_data,updated_at) VALUES($1,$2,$3,$4,$5,$6::jsonb,now()) ON CONFLICT(player_id) DO UPDATE SET restaurant_name=EXCLUDED.restaurant_name,level=EXCLUDED.level,coins=EXCLUDED.coins,reputation=EXCLUDED.reputation,save_data=EXCLUDED.save_data,updated_at=now()",[player.id,String(save.name||"My Restaurant").slice(0,40),level,coins,reputation,JSON.stringify(save)]);
-      return json(res,200,{ok:true,savedAt:new Date().toISOString()});
+      const expected=Number(data.version);
+      if(!Number.isSafeInteger(expected)||expected<1)return json(res,400,{error:"Cloud save version is missing. Reload your cloud save."});
+      const updated=await pool.query("UPDATE rc_saves SET restaurant_name=$2,level=$3,coins=$4,reputation=$5,save_data=$6::jsonb,updated_at=now(),version=version+1 WHERE player_id=$1 AND version=$7 RETURNING version",[player.id,String(save.name||"My Restaurant").slice(0,40),level,coins,reputation,JSON.stringify(save),expected]);
+      if(!updated.rows.length)return json(res,409,{error:"Your cloud save changed on another device. Load the latest cloud save before continuing to sync."});
+      return json(res,200,{ok:true,version:updated.rows[0].version,savedAt:new Date().toISOString()});
     }
     if(url.pathname==="/api/friends" && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to see your friends."});
