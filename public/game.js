@@ -33,7 +33,7 @@ const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
   dayEarned: 0, dayServed: 0, dayDecor: 0, happy: 100,
   name: "The Cozy Spoon", selected: "table", placing: false, paused: false, sellMode:false, moveMode:false, expanded:false,
-  staff: [], menu: ["burger","salad"], achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4,pasta:6,garlic:5,basil:5,fish:4,potato:8,banana:6,mango:4},
+  staff: [], menu: ["burger","salad"], prices:{burger:95,pizza:125,salad:75,cake:110,pasta:145,fishchips:165,smoothie:135}, achievements:[], reviews:[], inventory:{bread:8,meat:6,cheese:6,tomato:8,lettuce:8,flour:6,strawberry:4,pasta:6,garlic:5,basil:5,fish:4,potato:8,banana:6,mango:4},
   things: [["counter",5,0],["stove",7,0],["table",3,3],["chair",2,3],["chair",4,3],["plant",10,1],["plant",1,1]],
   guests: [], clock: 0, goalPaid: false, decorGoalPaid: false,
   contracts:{day:1,progress:{},claimed:[]}
@@ -41,7 +41,7 @@ const fresh = () => ({
 let state;
 try {
   const stored = JSON.parse(localStorage.getItem("rc-save") || "{}");
-  state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, guests: [] };
+  state = { ...fresh(), ...stored, inventory:{...fresh().inventory,...(stored.inventory||{})}, prices:{...fresh().prices,...(stored.prices||{})}, guests: [] };
   state.staff=Array.isArray(state.staff)?state.staff:[];state.menu=Array.isArray(state.menu)&&state.menu.length?state.menu:["burger"];state.achievements=Array.isArray(state.achievements)?state.achievements:[];state.reviews=Array.isArray(state.reviews)?state.reviews:[];
   state.contracts={day:state.day,progress:{},claimed:[],...(stored.contracts||{}),progress:{...(stored.contracts?.progress||{})},claimed:Array.isArray(stored.contracts?.claimed)?stored.contracts.claimed:[]};
 } catch { state = fresh(); }
@@ -167,9 +167,10 @@ function buyIngredient(id){const ing=ingredients.find(x=>x.id===id);if(!ing)retu
 function consumeIngredients(recipe){for(const [id,qty] of Object.entries(recipe.needs))state.inventory[id]-=qty;renderPantry();renderMenu();}
 function renderMenu() {
   const panel=document.querySelector("#menu"); if(!panel)return;
-  panel.innerHTML=recipes.map(r=>{const locked=state.level<r.unlock;return '<button class="recipe '+(state.menu.includes(r.id)?"active ":"")+(locked?"locked":"")+'" data-recipe="'+r.id+'" '+(locked?"disabled":"")+'><span>'+(locked?"🔒":r.emoji)+'</span><b>'+r.name+'</b><small>'+(locked?"Unlock at level "+r.unlock:money(r.price)+" · "+r.prep+"s")+'</small></button>';}).join("");
+  panel.innerHTML=recipes.map(r=>{const locked=state.level<r.unlock,price=state.prices[r.id]||r.price;return '<div class="recipe-card"><button class="recipe '+(state.menu.includes(r.id)?"active ":"")+(locked?"locked":"")+'" data-recipe="'+r.id+'" '+(locked?"disabled":"")+'><span>'+(locked?"🔒":r.emoji)+'</span><b>'+r.name+'</b><small>'+(locked?"Unlock at level "+r.unlock:money(price)+" · "+r.prep+"s")+'</small></button>'+(locked?"":'<div class="price-adjust"><button type="button" data-price-down="'+r.id+'" title="Lower price">−</button><small>Set price</small><button type="button" data-price-up="'+r.id+'" title="Raise price">+</button></div>')+'</div>';}).join("");
   panel.querySelectorAll(".recipe").forEach(btn=>{const recipe=recipes.find(r=>r.id===btn.dataset.recipe);if(recipe&&!hasStation(recipe)){btn.classList.add("needs-station");btn.title="Requires "+(item(recipe.station)?.[1]||recipe.station)+".";}else if(recipe&&!canCook(recipe)){btn.classList.add("out-of-stock");btn.title="Out of ingredients";}});
   panel.querySelectorAll("[data-recipe]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.recipe;const recipe=recipes.find(r=>r.id===id);if(!recipe||state.level<recipe.unlock){toast("Reach level "+(recipe?.unlock||1)+" to unlock this dish.");return;}if(state.menu.includes(id)){if(state.menu.length===1){toast("Keep at least one dish on the menu.");return;}state.menu=state.menu.filter(x=>x!==id);}else state.menu.push(id);renderMenu();save();}));
+  panel.querySelectorAll("[data-price-up],[data-price-down]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.priceUp||button.dataset.priceDown,recipe=recipes.find(r=>r.id===id);if(!recipe)return;const delta=button.hasAttribute("data-price-up")?5:-5;state.prices[id]=clamp((state.prices[id]||recipe.price)+delta,Math.max(1,Math.round(recipe.price*.5)),recipe.price*2);renderMenu();save();}));
 }
 function hireStaff(roleId) {
   const role=staffRoles.find(x=>x.id===roleId);if(!role)return;
@@ -381,7 +382,7 @@ document.querySelector("#import-save")?.addEventListener("change",async event=>{
   try{
     const imported=JSON.parse(await file.text());
     if(!imported||!Array.isArray(imported.things)||!Number.isFinite(Number(imported.coins)))throw new Error("This file is not a valid restaurant backup.");
-    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false,moveMode:false};
+    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},prices:{...fresh().prices,...(imported.prices||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],contracts:{day:imported.contracts?.day||imported.day||1,progress:{...(imported.contracts?.progress||{})},claimed:Array.isArray(imported.contracts?.claimed)?imported.contracts.claimed:[]},guests:[],paused:false,placing:false,moveMode:false};
     if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
     updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Restaurant backup restored.");
   }catch(error){toast(error.message||"Could not restore that backup.");}
@@ -464,7 +465,7 @@ function moveGuest(guest,dt) {
 function serveGuest(guest,index) {
   const dish=recipes.find(r=>r.id===guest.order)||recipes[0];
   const customer=customerTypes.find(x=>x.id===guest.customerType)||customerTypes[0];
-  const payment=dish.price+customer.tip;
+  const payment=(state.prices[dish.id]||dish.price)+customer.tip;
   state.coins+=payment;state.earned+=payment;state.dayEarned+=payment;
   state.served++;state.dayServed++;state.rep+=customer.rep;awardMilestones();
   progressContracts(guest,dish,payment,customer);
