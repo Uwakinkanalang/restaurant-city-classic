@@ -541,7 +541,7 @@ addEventListener("beforeunload",save);
 
 
 // Cloud account and cross-device save support.
-let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false;
+let cloudPlayer=null, cloudSaveTimer=null, cloudBusy=false, cloudVersion=null;
 const accountStatus=document.querySelector("#account-status");
 function accountMessage(message){if(accountStatus)accountStatus.textContent=message;}
 async function api(path,options={}) {
@@ -569,7 +569,7 @@ save=function(){
   if(cloudPlayer){clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(cloudSave,900);}
 };
 async function loadCloudSave(){
-  const data=await api("/api/save");
+  const data=await api("/api/save");cloudVersion=data.version;
   if(!data.save){accountMessage("No cloud save yet. Your current restaurant will be uploaded.");await cloudSave();return;}
   if(!confirm("Load your cloud restaurant? This replaces the current browser save."))return;
   const imported=data.save;
@@ -583,7 +583,7 @@ async function accountAction(mode){
     accountMessage(mode==="login"?"Signing in…":"Creating your account…");
     const data=await api("/api/"+(mode==="login"?"login":"register"),{method:"POST",body:JSON.stringify({email,password,username})});
     cloudPlayer=data.player;showAccount();
-    const remote=await api("/api/save");
+    const remote=await api("/api/save");cloudVersion=remote.version;
     if(remote.save){if(confirm("A cloud restaurant already exists. Load it now?"))await loadCloudSave();else await cloudSave();}
     else await cloudSave();
     refreshLeaderboard();refreshFriends();refreshGifts();
@@ -592,7 +592,7 @@ async function accountAction(mode){
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
 document.querySelector("#account-register")?.addEventListener("click",()=>accountAction("register"));
 document.querySelector("#cloud-load")?.addEventListener("click",()=>loadCloudSave().catch(e=>accountMessage(e.message)));
-document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();refreshGifts();}catch(e){accountMessage(e.message);}});
+document.querySelector("#account-logout")?.addEventListener("click",async()=>{try{await api("/api/logout",{method:"POST",body:"{}"});cloudPlayer=null;cloudVersion=null;showAccount();accountMessage("Signed out. This browser still keeps its local save.");refreshFriends();refreshGifts();}catch(e){accountMessage(e.message);}});
 async function refreshLeaderboard(){
   const target=document.querySelector("#leaderboard");if(!target)return;
   try{const data=await api("/api/leaderboard");target.innerHTML=data.players.length?data.players.map((p,i)=>'<div class="leader-row"><b>#'+(i+1)+' '+escapeHtml(p.username)+'</b><span>Lv. '+Number(p.level)+' · '+escapeHtml(p.restaurant_name)+'</span><small>'+Number(p.reputation).toLocaleString()+' reputation</small></div>').join(""):'<p class="muted">No restaurants ranked yet. Be the first!</p>';}
@@ -601,7 +601,7 @@ async function refreshLeaderboard(){
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 (async()=>{
   try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();
-if(cloudPlayer){refreshFriends();refreshGifts();}if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
+if(cloudPlayer){refreshFriends();refreshGifts();}if(cloudPlayer){const remote=await api("/api/save");cloudVersion=remote.version;if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
   catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
   refreshLeaderboard();
 })();
