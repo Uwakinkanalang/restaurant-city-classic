@@ -92,8 +92,8 @@ function drawFloor() {
     if(id==="table"||id==="sofa"){
       ctx.fillStyle=id==="table"?"#a66e48":"#829b91";ctx.beginPath();ctx.roundRect(x-21,y-12,42,22,7);ctx.fill();
       ctx.fillStyle=id==="table"?"#d7ad7b":"#b5c6b8";ctx.beginPath();ctx.roundRect(x-18,y-17,36,17,6);ctx.fill();
-    }else if(id==="counter"||id==="stove"||id==="cake"){
-      ctx.fillStyle=id==="stove"?"#64757a":id==="cake"?"#c58d76":"#9b7659";ctx.beginPath();ctx.roundRect(x-20,y-18,40,26,5);ctx.fill();
+    }else if(id==="counter"||id==="stove"||id==="oven"||id==="cake"){
+      ctx.fillStyle=id==="stove"||id==="oven"?"#64757a":id==="cake"?"#c58d76":"#9b7659";ctx.beginPath();ctx.roundRect(x-20,y-18,40,26,5);ctx.fill();
       ctx.fillStyle="#f5e5cf";ctx.fillRect(x-15,y-15,30,5);
     }else if(id==="plant"){
       ctx.fillStyle="#a66e48";ctx.fillRect(x-9,y-5,18,14);ctx.fillStyle="#5c8b68";ctx.beginPath();ctx.arc(x,y-15,14,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x-9,y-10,9,0,Math.PI*2);ctx.fill();
