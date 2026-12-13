@@ -1,20 +1,30 @@
 # Restaurant City Classic
 
-An original browser-based restaurant management and decorating game inspired by the broad social restaurant-sim genre. It does not include EA/Playfish source code, artwork, branding assets, or backend services.
+An original browser-based restaurant management and decorating game inspired by classic social restaurant simulators. It uses original implementation and presentation and does not include EA/Playfish source code or proprietary assets.
 
-## Run
+## Run locally
+
 Requires Node.js 20+.
 
 ```sh
 npm start
 ```
 
-Open http://localhost:8080. The app is configured for Railway using the included Dockerfile and railway.json. Progress is saved in the browser's local storage on that device.
+Open http://localhost:8080. The app is configured for Railway using the included Dockerfile. Progress is saved in browser local storage on the current device; use the in-game backup controls to export or restore a JSON save.
 
-## Current prototype
-- Place furniture and kitchen equipment on a restaurant grid.
-- Guests arrive, wait, dine and pay coins.
-- Earn reputation and level up; rename, pause and reset your restaurant.
-- Local browser save.
+## Gameplay systems
 
-This is an early playable prototype, not a complete recreation of the original Restaurant City. Multiplayer, accounts, cloud saves, employees, recipes, quests, social visits, and original proprietary assets are not included.
+- Build an isometric restaurant with tables, chairs, kitchen stations and decorations.
+- Place, move and sell furniture; selling returns half the purchase price.
+- Seat guests, route them around furniture, take orders, prepare meals and collect payment.
+- Manage a menu of seven recipes, ingredient stock and the stations required to cook each dish.
+- Unlock the oven, fryer and blender as the restaurant levels up.
+- Welcome regulars, food critics, VIPs, family groups and celebrity guests, each with different patience and tip behavior.
+- Hire and dismiss cooks, waiters and cleaners; staff provide service bonuses and receive daily wages.
+- Complete rotating daily goals and special contracts for bonus coins.
+- Earn achievements, customer reviews, reputation, levels and restaurant expansions.
+- Expand the floor, rename the restaurant, pause service and back up or restore progress.
+
+## Current limitations
+
+This is an actively developed single-player game, not yet feature-complete or at parity with the original Restaurant City. Player accounts, server-side/cloud saves, friends, restaurant visits, global leaderboards, broader quest/story progression, richer original character animations, and full browser/device QA are still outstanding. No external database is currently required for the local-save version.
