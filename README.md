@@ -45,7 +45,7 @@ Open http://localhost:8080. The app can still be played without a database using
 
 ## Validation
 
-GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection, then starts an isolated PostgreSQL service to exercise registration, cloud-save conflicts, friend requests, guestbooks, restaurant visits, one-time gift claims and the leaderboard. A Playwright browser run also checks pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, guest arrival, order completion, customer reviews, account registration and cloud sync.
+GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection, then starts an isolated PostgreSQL service to exercise registration, cloud-save conflicts, friend requests, guestbooks, restaurant visits, one-time gift claims and the leaderboard. A Playwright browser run also checks pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cloud sync and a 390px mobile viewport overflow check.
 
 Run the local smoke tests with:
 
