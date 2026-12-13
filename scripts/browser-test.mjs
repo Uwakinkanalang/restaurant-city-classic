@@ -187,9 +187,13 @@ try {
   await visitorPage.locator(".guestbook-entry").filter({hasText:"Your restaurant looks lovely!"}).waitFor({state:"visible",timeout:10000});
   const inventoryBeforeGift=await page.evaluate(()=>Number(state.inventory.bread||0));
   await visitorPage.locator("#gift-ingredient").selectOption("bread");
+  const visitorBread=await visitorPage.evaluate(()=>Number(state.inventory.bread||0));
+  assert.ok(visitorBread>=1,"new visitor account should have starter bread inventory, found "+visitorBread);
   await visitorPage.locator("#gift-quantity").fill("1");
   await visitorPage.locator("#gift-send").click();
-  await visitorPage.waitForFunction(()=>document.querySelector("#account-status")?.textContent.toLowerCase().includes("gift sent"),undefined,{timeout:10000});
+  await visitorPage.waitForFunction(()=>{const status=document.querySelector("#account-status")?.textContent||"";return status!=="Guestbook note posted."&&status.length>0;},undefined,{timeout:10000});
+  const giftStatus=await visitorPage.locator("#account-status").textContent();
+  assert.match(giftStatus,/gift sent/i,"ingredient gift request should succeed: "+giftStatus);
   await page.evaluate(()=>refreshGifts());
   await page.locator("#gift-inbox [data-claim-gift]").waitFor({state:"visible",timeout:10000});
   await page.locator("#gift-inbox [data-claim-gift]").click();
