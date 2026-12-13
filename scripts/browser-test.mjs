@@ -218,6 +218,8 @@ try {
   await visitorPage.locator("#friends [data-visit-friend]").waitFor({state:"visible",timeout:10000});
   await visitorPage.locator("#friends [data-visit-friend]").click();
   await visitorPage.locator("#friend-floor").waitFor({state:"visible",timeout:10000});
+  await page.evaluate(()=>refreshRecentVisits());
+  await page.locator("#recent-visits .recent-visit").filter({hasText:visitorName}).waitFor({state:"visible",timeout:10000});
   const visitorBefore=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
   await visitorPage.locator('#friend-visit [data-visit-step="right"]').click();
   await visitorPage.waitForFunction(([col,row])=>{const canvas=document.querySelector("#friend-floor");return Number(canvas?.dataset.visitorCol)!==col||Number(canvas?.dataset.visitorRow)!==row;},[visitorBefore.col,visitorBefore.row],{timeout:3000});
@@ -253,7 +255,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync across browser devices, sign-in, leaderboard ranking, mobile layout, friend requests and live online presence, walkable restaurant visits with keyboard and touch controls, guestbook posts, ingredient gifts, recent visitor activity and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
