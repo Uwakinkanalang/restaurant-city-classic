@@ -63,4 +63,7 @@ if (!server.includes("function authLimited(") || !server.includes("if(authLimite
 if (!server.includes("occupied.add(thing[1]+\",\"+thing[2])")) {
   throw new Error("Cloud saves must reject duplicate furniture tiles.");
 }
+if (!server.includes("RETURNING version\",values.slice(0,6))")) {
+  throw new Error("Cloud-save fallback inserts must bind only their six SQL parameters.");
+}
 console.log("Game validation passed: HTML hooks, recipes, stations, ingredients, safe review output, atomic registration and cloud-save validation.");
