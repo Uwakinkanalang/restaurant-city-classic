@@ -248,6 +248,8 @@ const contractDefinitions=[
   {id:"smoothie",title:"Tropical Treats",detail:"Serve 2 Mango Banana Smoothies",goal:2,reward:450},
   {id:"revenue",title:"Busy Till",detail:"Earn ¢600 from orders",goal:600,reward:350},
   {id:"vip",title:"Special Guests",detail:"Serve 2 VIP or critic guests",goal:2,reward:500},
+  {id:"herbchicken",title:"Sunday Roast",detail:"Serve 2 Herb-Roasted Chicken dishes",goal:2,reward:650},
+  {id:"tropicalbowl",title:"Tropical Rush",detail:"Serve 2 Tropical Fruit Bowls",goal:2,reward:600},
   {id:"service",title:"Full House",detail:"Serve 5 guests",goal:5,reward:300}
 ];
 function dailyContracts(){
