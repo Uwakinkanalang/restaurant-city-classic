@@ -8,12 +8,16 @@
     "start": "node server.js",
     "migrate": "node scripts/migrate.js",
     "test": "node scripts/smoke-test.mjs",
-    "test:integration": "node scripts/integration-test.mjs"
+    "test:integration": "node scripts/integration-test.mjs",
+    "test:browser": "node scripts/browser-test.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
     "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "playwright": "^1.55.0"
   }
 }
