@@ -144,6 +144,21 @@ async function route(req,res,url) {
       const token=cookie(req); if(token) await pool.query("DELETE FROM rc_sessions WHERE token_hash=$1",[hash(token)]);
       return json(res,200,{ok:true},{ "set-cookie":"rc_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0" });
     }
+    if(url.pathname==="/api/bot/profile"&&req.method==="GET"){
+      const expected=process.env.DISCORD_BOT_API_SECRET||"",provided=req.headers["x-game-bot-secret"]||"";
+      if(!expected||provided.length!==expected.length||!timingSafeEqual(Buffer.from(provided),Buffer.from(expected)))return json(res,401,{error:"Unauthorized."});
+      const discordId=String(url.searchParams.get("discordId")||"");
+      if(!/^\d{15,22}$/.test(discordId))return json(res,400,{error:"A valid Discord user ID is required."});
+      const result=await pool.query("SELECT p.username,p.discord_username,s.restaurant_name,s.level,s.reputation,s.coins FROM rc_players p LEFT JOIN rc_saves s ON s.player_id=p.id WHERE p.discord_id=$1",[discordId]);
+      if(!result.rows.length)return json(res,404,{error:"This Discord account has not linked a restaurant yet."});
+      return json(res,200,{player:result.rows[0]});
+    }
+    if(url.pathname==="/api/bot/leaderboard"&&req.method==="GET"){
+      const expected=process.env.DISCORD_BOT_API_SECRET||"",provided=req.headers["x-game-bot-secret"]||"";
+      if(!expected||provided.length!==expected.length||!timingSafeEqual(Buffer.from(provided),Buffer.from(expected)))return json(res,401,{error:"Unauthorized."});
+      const result=await pool.query("SELECT p.username,p.discord_username,s.restaurant_name,s.level,s.reputation,s.coins FROM rc_saves s JOIN rc_players p ON p.id=s.player_id ORDER BY s.level DESC,s.reputation DESC,s.coins DESC LIMIT 10");
+      return json(res,200,{players:result.rows});
+    }
     const player=await playerFor(req);
     if(url.pathname==="/api/me" && req.method==="GET") return json(res,200,{player:player?{id:player.id,username:player.username,email:player.email}:null});
     if(url.pathname==="/api/save" && req.method==="GET"){
