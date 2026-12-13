@@ -86,9 +86,29 @@ try {
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   assert.ok(saved.served > 0, "a customer should complete an order and pay");
   assert.ok(await page.locator("#reviews .review").count() > 0, "serving guests should generate customer feedback");
+  const suffix=Date.now().toString(36);
+  const email="browser-"+suffix+"@example.test",username="Browser"+suffix,password="Browser-Test-Password-2026";
+  await page.locator("#account-email").fill(email);
+  await page.locator("#account-username").fill(username);
+  await page.locator("#account-password").fill(password);
+  await page.locator("#account-register").click();
+  await page.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
+  await page.waitForFunction(async()=>{const response=await fetch("/api/save");const data=await response.json();return data.save&&Number(data.save.served)>0;},undefined,{timeout:10000});
+  let cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
+  assert.equal(cloud.save.served,saved.served,"account registration should upload local gameplay progress");
+  assert.ok(cloud.save.things.some(thing=>thing[0]==="plant"),"cloud save should include placed furniture");
+
+  await page.locator("#account-logout").click();
+  await page.locator("#account-form").waitFor({state:"visible"});
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator("#account-login").click();
+  await page.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
+  cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
+  assert.equal(cloud.save.served,saved.served,"sign-in should restore the saved restaurant");
+
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, guest arrival, order completion and customer reviews.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, guest arrival, order completion and customer reviews, account registration, cloud sync and sign-in.");
 } catch (error) {
   console.error(error);
   console.error(output);
