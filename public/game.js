@@ -283,23 +283,32 @@ document.querySelector("#reset").addEventListener("click",()=>{
   if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
 addEventListener("keydown",event=>{if(event.key==="Escape"&&state.placing){state.placing=false;renderShop();drawFloor();}});
+function availableSeat(table){
+  let seats=[];
+  if(table[0]==="sofa"){
+    seats=[[table[1]-1,table[2]],[table[1]+1,table[2]],[table[1],table[2]-1],[table[1],table[2]+1]]
+      .filter(([x,y])=>x>=0&&x<COLS&&y>=0&&y<ROWS&&!state.things.some(t=>t[1]===x&&t[2]===y));
+  }else{
+    seats=state.things.filter(t=>t[0]==="chair"&&Math.abs(t[1]-table[1])+Math.abs(t[2]-table[2])===1).map(t=>[t[1],t[2]]);
+  }
+  return seats.find(([x,y])=>!state.guests.some(g=>g.tableX===table[1]&&g.tableY===table[2]&&g.seatX===x&&g.seatY===y));
+}
 function freeTable() {
-  const tables=state.things.filter(t=>["table","sofa"].includes(item(t[0])?.[4]));
-  return tables.find(table=>state.guests.filter(g=>g.tableX===table[1]&&g.tableY===table[2]&&g.phase!=="leaving").length<2);
+  const tables=state.things.filter(t=>["table","sofa"].includes(t[0]));
+  return tables.find(table=>availableSeat(table));
 }
 const colors=["#d98d70","#71918a","#8c82a9","#d1a24f","#8d9c72"];
 function spawnGuest() {
   const kitchen=state.things.some(t=>item(t[0])?.[4]==="kitchen");
   const table=freeTable();
   if(!kitchen||!table||state.guests.length>=8) return;
-  const slot=state.guests.filter(g=>g.tableX===table[1]&&g.tableY===table[2]).length;
-  const offset=slot===0?-0.22:0.22;
+  const seat=availableSeat(table);if(!seat)return;
   const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
   if(!choices.length)return;
   const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
   state.guests.push({
-    x:-0.8,y:4.6,targetX:table[1]+0.5+offset,targetY:table[2]+0.5,
-    tableX:table[1],tableY:table[2],phase:"arriving",timer:0,order:order.id,
+    x:-0.8,y:4.6,targetX:seat[0]+0.5,targetY:seat[1]+0.5,
+    tableX:table[1],tableY:table[2],seatX:seat[0],seatY:seat[1],phase:"arriving",timer:0,order:order.id,
     patience:staffCount("waiter")?38:28,color:colors[Math.floor(Math.random()*colors.length)]
   });
 }
