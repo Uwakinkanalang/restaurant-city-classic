@@ -9,7 +9,13 @@ const { Pool } = pg;
 const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 8080);
 const root = resolve(process.cwd(), "public");
-const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
+function normalizeDatabaseUrl(raw) {
+  const url = new URL(raw);
+  const mode = (url.searchParams.get("sslmode") || "").toLowerCase();
+  if (["prefer", "require", "verify-ca"].includes(mode)) url.searchParams.set("sslmode", "verify-full");
+  return url.toString();
+}
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: normalizeDatabaseUrl(process.env.DATABASE_URL), max: 5, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000 }) : null;
 const types = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8",".svg":"image/svg+xml", ".json":"application/json; charset=utf-8", ".png":"image/png", ".jpg":"image/jpeg" };
 const rate = new Map();
 const authRate = new Map();
