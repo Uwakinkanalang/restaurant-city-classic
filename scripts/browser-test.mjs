@@ -214,7 +214,7 @@ try {
   assert.ok(mobile.scrollWidth<=mobile.width+1,"mobile layout should not scroll horizontally: "+JSON.stringify(mobile));
   assert.ok(mobile.floorWidth<=mobile.width+1,"restaurant floor should fit the mobile viewport: "+JSON.stringify(mobile));
 
-  const visitorContext=await browser.newContext({viewport:{width:390,height:844}});
+  const visitorContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
   const visitorPage=await visitorContext.newPage();
   visitorPage.on("pageerror",error=>pageErrors.push("visitor: "+error.message));
   await visitorPage.goto(base,{waitUntil:"networkidle"});
