@@ -92,7 +92,9 @@ try {
   await page.locator("#account-username").fill(username);
   await page.locator("#account-password").fill(password);
   await page.locator("#account-register").click();
-  await page.locator("#account-signed-in").waitFor({state:"visible",timeout:10000});
+  await page.waitForFunction(()=>!document.querySelector("#account-status")?.textContent.includes("Creating your account"),undefined,{timeout:10000});
+  const registrationState=await page.evaluate(()=>({signedInHidden:document.querySelector("#account-signed-in")?.hidden,status:document.querySelector("#account-status")?.textContent}));
+  assert.equal(registrationState.signedInHidden,false,"browser account registration failed: "+registrationState.status+" pageErrors="+pageErrors.join(" | "));
   await page.waitForFunction(async()=>{const response=await fetch("/api/save");const data=await response.json();return data.save&&Number(data.save.served)>0;},undefined,{timeout:10000});
   let cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return response.json();});
   assert.equal(cloud.save.served,saved.served,"account registration should upload local gameplay progress");
