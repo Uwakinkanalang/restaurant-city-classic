@@ -85,6 +85,13 @@ try {
   await page.locator('#staff [data-hire="cook"]').click();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   assert.ok(saved.staff.some(employee=>employee.role==="cook"),"hiring a cook should add staff and persist");
+  await page.evaluate(()=>{state.coins=10000;renderStats();renderStaff();});
+  await page.locator('#staff [data-hire="waiter"]').click();
+  await page.locator('#staff [data-hire="cleaner"]').click();
+  await page.evaluate(()=>renderQuests());
+  await page.locator('#quests [data-quest="team-builder"]').click();
+  const teamQuest=await page.evaluate(()=>({roles:new Set(state.staff.map(employee=>employee.role)).size,claimed:state.questsClaimed.includes("team-builder")}));
+  assert.deepEqual(teamQuest,{roles:3,claimed:true},"hiring all three staff roles should unlock the team-builder quest");
 
   const movePlan=await page.evaluate(()=>{
     const plant=state.things.find(thing=>thing[0]==="plant"&&!((thing[1]===10&&thing[2]===1)||(thing[1]===1&&thing[2]===1)));
@@ -237,7 +244,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, leaderboard ranking, mobile layout, friend requests, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring and team-builder quest, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, leaderboard ranking, mobile layout, friend requests, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
