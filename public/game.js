@@ -129,9 +129,18 @@ function renderGoals() {
 }
 function renderStaff() {
   const panel=document.querySelector("#staff"); if(!panel)return;
-  panel.innerHTML=staffRoles.map(role=>{const count=state.staff.filter(x=>x.role===role.id).length;return '<div class="staff-row"><span>'+role.emoji+' <b>'+role.name+'</b> <small>'+count+' hired · '+money(role.wage)+'/day</small></span><button data-hire="'+role.id+'">Hire · '+money(role.hire)+'</button></div>';}).join("");
+  panel.innerHTML=staffRoles.map(role=>{
+    const count=staffCount(role.id);
+    return '<div class="staff-row"><span>'+role.emoji+' <b>'+role.name+'</b> <small>'+count+' hired · '+money(role.wage)+'/day</small></span><div class="staff-actions">'+(count?'<button data-fire="'+role.id+'">Fire one</button> ':'')+'<button data-hire="'+role.id+'">Hire · '+money(role.hire)+'</button></div></div>';
+  }).join("");
   panel.querySelectorAll("[data-hire]").forEach(button=>button.addEventListener("click",()=>hireStaff(button.dataset.hire)));
-  const roster=document.querySelector("#roster"); if(roster)roster.textContent=state.staff.length?state.staff.map((x,i)=>staffRoles.find(r=>r.id===x.role).emoji+' '+staffRoles.find(r=>r.id===x.role).name+' '+(i+1)).join(" · "):"No employees yet. Hire a cook to prepare meals.");
+  panel.querySelectorAll("[data-fire]").forEach(button=>button.addEventListener("click",()=>fireStaff(button.dataset.fire)));
+  const roster=document.querySelector("#roster"); if(roster)roster.textContent=state.staff.length?state.staff.map((x,i)=>staffRoles.find(r=>r.id===x.role).emoji+' '+staffRoles.find(r=>r.id===x.role).name+' '+(i+1)).join(" · "):"No employees yet. Hire a cook to prepare meals.";
+}
+function fireStaff(roleId){
+  const index=state.staff.findIndex(x=>x.role===roleId);if(index<0)return;
+  const role=staffRoles.find(x=>x.id===roleId);state.staff.splice(index,1);
+  renderStaff();renderStats();save();toast("One "+role.name+" has left your team.");
 }
 function canCook(recipe){return Object.entries(recipe.needs).every(([id,qty])=>(state.inventory[id]||0)>=qty);}
 function renderPantry(){
