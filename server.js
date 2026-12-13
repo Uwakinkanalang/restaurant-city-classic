@@ -84,6 +84,8 @@ async function route(req,res,url) {
       if(!player)return json(res,401,{error:"Sign in to save your restaurant to the cloud."});
       const data=await body(req), save=data.save;
       if(!save || typeof save!=="object" || Array.isArray(save) || !Array.isArray(save.things) || save.things.length>500 || !Number.isFinite(Number(save.coins)) || !Number.isFinite(Number(save.level))) return json(res,400,{error:"That restaurant save is not valid."});
+      const allowedInventory=new Set(["bread","meat","cheese","tomato","lettuce","flour","strawberry","pasta","garlic","basil","fish","potato","banana","mango","coffee","milk"]);
+      if(save.inventory!==undefined && (!save.inventory || typeof save.inventory!=="object" || Array.isArray(save.inventory) || Object.entries(save.inventory).some(([key,value])=>!allowedInventory.has(key)||!Number.isSafeInteger(Number(value))||Number(value)<0||Number(value)>10000))) return json(res,400,{error:"Your ingredient inventory is invalid."});
       const level=Math.max(1,Math.min(1000,Math.floor(Number(save.level)))), coins=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.coins)))), reputation=Math.max(0,Math.min(2_000_000_000,Math.floor(Number(save.rep)||0)));
       const expected=Number(data.version);
       if(!Number.isSafeInteger(expected)||expected<1)return json(res,400,{error:"Cloud save version is missing. Reload your cloud save."});
