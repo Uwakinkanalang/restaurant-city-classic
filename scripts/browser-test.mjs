@@ -144,6 +144,7 @@ try {
   await page.waitForFunction(()=>!document.querySelector("#account-status")?.textContent.includes("Creating your account"),undefined,{timeout:10000});
   const registrationState=await page.evaluate(()=>({signedInHidden:document.querySelector("#account-signed-in")?.hidden,status:document.querySelector("#account-status")?.textContent}));
   assert.equal(registrationState.signedInHidden,false,"browser account registration failed: "+registrationState.status+" pageErrors="+pageErrors.join(" | "));
+  await page.waitForFunction(()=>document.querySelector("#account-status")?.textContent.includes("Cloud save synced"),undefined,{timeout:15000});
   await page.waitForFunction(async()=>{const response=await fetch("/api/save");const data=await response.json();return data.save&&Number(data.save.served)>0;},undefined,{timeout:10000});
   let cloud=await page.evaluate(async()=>{const response=await fetch("/api/save");return {status:response.status,data:await response.json()};});
   assert.ok(cloud.data?.save,"cloud save missing after registration: "+JSON.stringify(cloud)+" status="+await page.locator("#account-status").textContent());
