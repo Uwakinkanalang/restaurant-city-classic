@@ -37,6 +37,7 @@ try {
   assert.equal(await page.title(), "Restaurant City Classic");
   assert.equal(await page.locator("#name").textContent(), "The Cozy Spoon");
   assert.equal(await page.locator("#coins").textContent(), "1,250");
+  assert.ok(await page.locator("#quests .quest-row").count()>=10,"the restaurant should offer ten long-term quests");
   await page.locator("#floor").waitFor({ state: "visible" });
 
   await page.locator("#pause").click();
