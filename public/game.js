@@ -693,13 +693,14 @@ function drawFriendFloor(things,expanded){
 }
 function moveFriendVisitor(targetCol,targetRow){
  if(!friendVisitScene)return;
+ const movementToken=(friendVisitScene.movementToken||0)+1;friendVisitScene.movementToken=movementToken;
  const cols=friendVisitScene.expanded?16:12,rows=friendVisitScene.expanded?10:8,blocked=new Set(friendVisitScene.things.map(t=>t[1]+","+t[2]));
  const start=friendVisitScene.col+","+friendVisitScene.row,target=targetCol+","+targetRow;
  if(targetCol<0||targetRow<0||targetCol>=cols||targetRow>=rows||blocked.has(target))return;
  const queue=[[friendVisitScene.col,friendVisitScene.row]],previous=new Map([[start,null]]);let found=false;
  for(let i=0;i<queue.length&&!found;i++){const [c,r]=queue[i];if(c===targetCol&&r===targetRow){found=true;break;}for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr,key=nc+","+nr;if(nc<0||nr<0||nc>=cols||nr>=rows||blocked.has(key)||previous.has(key))continue;previous.set(key,c+","+r);queue.push([nc,nr]);}}
  if(!found)return;let key=target,path=[];while(key!==start){const [c,r]=key.split(",").map(Number);path.unshift([c,r]);key=previous.get(key);}
- const step=()=>{if(!path.length){drawFriendFloor(friendVisitScene.things,friendVisitScene.expanded);return;}[friendVisitScene.col,friendVisitScene.row]=path.shift();drawFriendFloor(friendVisitScene.things,friendVisitScene.expanded);setTimeout(step,115);};step();
+ const step=()=>{if(!friendVisitScene||friendVisitScene.movementToken!==movementToken)return;if(!path.length){drawFriendFloor(friendVisitScene.things,friendVisitScene.expanded);return;}[friendVisitScene.col,friendVisitScene.row]=path.shift();drawFriendFloor(friendVisitScene.things,friendVisitScene.expanded);setTimeout(step,115);};step();
 }
 document.addEventListener("keydown",event=>{
  if(!friendVisitScene||/^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName))return;
