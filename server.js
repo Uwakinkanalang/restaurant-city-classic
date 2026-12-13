@@ -76,7 +76,7 @@ async function route(req,res,url) {
     if(url.pathname==="/api/save" && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to access your cloud save."});
       const result=await pool.query("SELECT save_data,updated_at FROM rc_saves WHERE player_id=$1",[player.id]);
-      return json(res,200,{save:result.rows[0]?.save_data||null,updatedAt:result.rows[0]?.updated_at||null});
+      const saved=result.rows[0]?.save_data||null; return json(res,200,{save:saved&&Object.keys(saved).length?saved:null,updatedAt:result.rows[0]?.updated_at||null});
     }
     if(url.pathname==="/api/save" && req.method==="PUT"){
       if(!player)return json(res,401,{error:"Sign in to save your restaurant to the cloud."});
