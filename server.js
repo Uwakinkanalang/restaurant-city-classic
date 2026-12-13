@@ -254,6 +254,11 @@ async function route(req,res,url) {
       const row=result.rows[0];
       return json(res,200,{restaurant:{owner:row.username,name:row.restaurant_name,level:row.level,coins:row.coins,reputation:row.reputation,things:row.save_data?.things||[],expanded:!!row.save_data?.expanded,updatedAt:row.updated_at}});
     }
+    if(url.pathname==="/api/visits" && req.method==="GET"){
+      if(!player)return json(res,401,{error:"Sign in to see restaurant visitors."});
+      const visits=await pool.query("SELECT p.username,v.visited_at FROM rc_restaurant_visits v JOIN rc_players p ON p.id=v.visitor_id WHERE v.host_id=$1 ORDER BY v.visited_at DESC LIMIT 10",[player.id]);
+      return json(res,200,{visits:visits.rows});
+    }
     if(url.pathname==="/api/leaderboard" && req.method==="GET"){
       const result=await pool.query("SELECT p.username,s.restaurant_name,s.level,s.reputation,s.coins FROM rc_saves s JOIN rc_players p ON p.id=s.player_id ORDER BY s.level DESC,s.reputation DESC,s.coins DESC LIMIT 50");
       return json(res,200,{players:result.rows});
