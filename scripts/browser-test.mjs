@@ -74,7 +74,7 @@ try {
   const floor = page.locator("#floor");
   await floor.scrollIntoViewIfNeeded();
   const floorBounds = await floor.boundingBox();
-  const targetX=floorBounds.x+522*floorBounds.width/900,targetY=floorBounds.y+344*floorBounds.height/600;
+  const targetX=floorBounds.x+523*floorBounds.width/900,targetY=floorBounds.y+345*floorBounds.height/600;
   await page.mouse.click(targetX,targetY);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   const floorState=await page.evaluate(()=>({selected:state.selected,placing:state.placing,things:state.things}));
