@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "migrate": "node scripts/migrate.js",
-    "test": "node scripts/smoke-test.mjs"
+    "test": "node scripts/smoke-test.mjs",
+    "test:integration": "node scripts/integration-test.mjs"
   },
   "engines": {
     "node": ">=22"
