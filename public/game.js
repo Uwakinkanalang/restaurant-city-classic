@@ -292,6 +292,7 @@ function rewardGoals() {
   }
 }
 function moveFurnitureAt(col,row){
+  if(col<0||col>=COLS||row<0||row>=ROWS)return;
   if(movingFurnitureIndex<0){
     const index=state.things.findIndex(t=>t[1]===col&&t[2]===row);
     if(index<0){toast("Choose a piece of furniture to move.");return;}
