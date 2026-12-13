@@ -58,8 +58,10 @@ function save() {
   const snapshot = { ...state, guests: [] };
   localStorage.setItem("rc-save", JSON.stringify(snapshot));
 }
-let ISO_W=72, ISO_H=36;const ISO_CX=450, ISO_TOP=92;
+let ISO_W=72, ISO_H=36, ISO_CX=450;const ISO_TOP=92;
+function updateFloorGeometry(){ISO_CX=WIDTH/2-(COLS-ROWS)*ISO_W/4;}
 if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}
+updateFloorGeometry();
 function isoPoint(col,row){
   return [ISO_CX+(col-row)*ISO_W/2,ISO_TOP+(col+row)*ISO_H/2];
 }
@@ -188,7 +190,7 @@ function expandRestaurant(){
   if(state.expanded)return;
   if(state.level<5){toast("Reach restaurant level 5 to expand.");return;}
   if(state.coins<3000){toast("You need "+money(3000)+" to expand.");return;}
-  state.coins-=3000;state.expanded=true;COLS=16;ROWS=10;ISO_W=60;ISO_H=30;
+  state.coins-=3000;state.expanded=true;COLS=16;ROWS=10;ISO_W=60;ISO_H=30;updateFloorGeometry();
   state.things.push(["table",13,4],["chair",12,4],["chair",14,4],["table",14,7],["chair",13,7],["chair",15,7],["plant",15,1]);
   renderExpansion();renderShop();renderStats();drawFloor();save();toast("Restaurant expanded! New seating is ready.");
 }
@@ -251,7 +253,7 @@ document.querySelector("#rename").addEventListener("click",()=>{
   if(name?.trim()){state.name=name.trim().slice(0,26);renderStats();save();}
 });
 document.querySelector("#reset").addEventListener("click",()=>{
-  if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
+  if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
 addEventListener("keydown",event=>{if(event.key==="Escape"&&state.placing){state.placing=false;renderShop();drawFloor();}});
 function freeTable() {
