@@ -28,7 +28,7 @@ Open http://localhost:8080. The app can still be played without a database using
 - Earn seven guest-service achievements up to 1,000 customers, plus customer reviews, reputation, levels and restaurant expansions.
 - Create player accounts with email and password; passwords are salted and hashed on the server.
 - Sync restaurant progress to PostgreSQL cloud saves and restore it on another device.
-- Add friends by username, accept friend requests, visit friends' saved restaurant layouts, leave friend-only guestbook notes, and send limited ingredient gifts.
+- Add friends by username, accept friend requests, see friends' online status, visit their saved restaurant layouts, leave friend-only guestbook notes, send limited ingredient gifts and review recent visitors.
 - Compete on the global restaurant leaderboard.
 - Rename, pause, expand, back up and restore your restaurant.
 
