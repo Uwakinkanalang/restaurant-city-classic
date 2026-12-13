@@ -124,6 +124,30 @@ async function route(req,res,url) {
       if(!result.rows.length)return json(res,404,{error:"That friend request is no longer available."});
       return json(res,200,{ok:true,message:"Friend request accepted."});
     }
+    if(url.pathname.startsWith("/api/guestbook/") && req.method==="GET"){
+      if(!player)return json(res,401,{error:"Sign in to view guestbooks."});
+      const ownerId=Number(url.pathname.slice("/api/guestbook/".length));
+      if(!Number.isSafeInteger(ownerId)||ownerId<1)return json(res,400,{error:"Invalid restaurant owner."});
+      if(ownerId!==Number(player.id)){
+        const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,ownerId]);
+        if(!friend.rows.length)return json(res,403,{error:"Guestbooks are visible to friends only."});
+      }
+      const entries=await pool.query("SELECT g.id,g.message,g.created_at,p.username FROM rc_guestbook_entries g JOIN rc_players p ON p.id=g.author_id WHERE g.owner_id=$1 ORDER BY g.created_at DESC LIMIT 20",[ownerId]);
+      return json(res,200,{entries:entries.rows});
+    }
+    if(req.method==="POST" && url.pathname.startsWith("/api/guestbook/")){
+      if(!player)return json(res,401,{error:"Sign in to leave a guestbook note."});
+      const ownerId=Number(url.pathname.slice("/api/guestbook/".length)),data=await body(req,8000),message=String(data.message||"").trim().slice(0,180);
+      if(!Number.isSafeInteger(ownerId)||ownerId<1)return json(res,400,{error:"Invalid restaurant owner."});
+      if(!message)return json(res,400,{error:"Write a short note first."});
+      if(ownerId===Number(player.id))return json(res,400,{error:"You cannot leave a note on your own guestbook."});
+      const friend=await pool.query("SELECT 1 FROM rc_friendships WHERE status='accepted' AND player_low=LEAST($1,$2) AND player_high=GREATEST($1,$2)",[player.id,ownerId]);
+      if(!friend.rows.length)return json(res,403,{error:"You can leave notes for friends only."});
+      const recent=await pool.query("SELECT count(*)::int AS total FROM rc_guestbook_entries WHERE author_id=$1 AND created_at>now()-interval '1 day'",[player.id]);
+      if(recent.rows[0].total>=10)return json(res,429,{error:"Daily guestbook limit reached. Try again tomorrow."});
+      await pool.query("INSERT INTO rc_guestbook_entries(owner_id,author_id,message) VALUES($1,$2,$3)",[ownerId,player.id,message]);
+      return json(res,200,{ok:true,message:"Guestbook note posted."});
+    }
     if(url.pathname.startsWith("/api/visit/") && req.method==="GET"){
       if(!player)return json(res,401,{error:"Sign in to visit restaurants."});
       const hostId=Number(url.pathname.slice("/api/visit/".length));
