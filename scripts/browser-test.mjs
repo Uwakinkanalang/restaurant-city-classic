@@ -185,6 +185,11 @@ try {
   await visitorPage.waitForFunction(([col,row])=>{const canvas=document.querySelector("#friend-floor");return Number(canvas?.dataset.visitorCol)!==col||Number(canvas?.dataset.visitorRow)!==row;},[visitorBefore.col,visitorBefore.row],{timeout:3000});
   const visitorAfter=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
   assert.notDeepEqual(visitorAfter,visitorBefore,"friend restaurant visit controls should move the visitor avatar");
+  const keyboardDirection=await visitorPage.locator("#friend-floor").evaluate(node=>[["walkableUp","ArrowUp"],["walkableDown","ArrowDown"],["walkableLeft","ArrowLeft"],["walkableRight","ArrowRight"]].find(([name])=>node.dataset[name]==="true")?.[1]);
+  assert.ok(keyboardDirection,"friend visit should have a walkable neighboring tile");
+  const keyboardBefore=await visitorPage.locator("#friend-floor").evaluate(node=>({col:Number(node.dataset.visitorCol),row:Number(node.dataset.visitorRow)}));
+  await visitorPage.keyboard.press(keyboardDirection);
+  await visitorPage.waitForFunction(([col,row])=>{const canvas=document.querySelector("#friend-floor");return Number(canvas?.dataset.visitorCol)!==col||Number(canvas?.dataset.visitorRow)!==row;},[keyboardBefore.col,keyboardBefore.row],{timeout:3000});
 
   await visitorPage.locator("#guestbook-message").fill("Your restaurant looks lovely!");
   await visitorPage.locator("#guestbook-post").click();
@@ -204,11 +209,13 @@ try {
   await page.waitForFunction(()=>document.querySelector("#account-status")?.textContent.includes("Gift claimed"),undefined,{timeout:10000});
   const inventoryAfterGift=await page.evaluate(()=>Number(state.inventory.bread||0));
   assert.equal(inventoryAfterGift,inventoryBeforeGift+1,"claiming a friend gift should add the ingredient to pantry inventory");
+  await visitorPage.locator("#friend-visit-close").click();
+  assert.equal(await visitorPage.locator("#friend-floor").count(),0,"closing a friend visit should return to the friends list");
   await visitorContext.close();
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests, walkable restaurant visits, guestbook posts and ingredient gifts.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion and quest rewards, guest arrival, order completion, customer reviews, account registration, cloud sync, sign-in, mobile layout, friend requests, walkable restaurant visits with keyboard and touch controls, guestbook posts and ingredient gifts and return navigation.");
 } catch (error) {
   console.error(error);
   console.error(output);
