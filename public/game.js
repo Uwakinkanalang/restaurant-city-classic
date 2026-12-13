@@ -5,7 +5,7 @@ let COLS=12,ROWS=8;
 const DAY_LENGTH = 120;
 const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",name:"Meat",emoji:"🥩",price:90},{id:"cheese",name:"Cheese",emoji:"🧀",price:65},{id:"tomato",name:"Tomato",emoji:"🍅",price:35},{id:"lettuce",name:"Lettuce",emoji:"🥬",price:30},{id:"flour",name:"Flour",emoji:"🌾",price:40},{id:"strawberry",name:"Strawberries",emoji:"🍓",price:75},{id:"pasta",name:"Pasta",emoji:"🍝",price:70},{id:"garlic",name:"Garlic",emoji:"🧄",price:25},{id:"basil",name:"Fresh Basil",emoji:"🌿",price:30}];
 const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,station:"stove",needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,station:"oven",needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,station:"counter",needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,station:"oven",needs:{flour:2,strawberry:2}},{id:"pasta",name:"Pasta Primavera",emoji:"🍝",price:145,prep:8,cost:38,unlock:4,station:"stove",needs:{pasta:2,tomato:1,cheese:1,garlic:1,basil:1}}];
-const customerTypes=[{id:"regular",name:"Regular",emoji:"🙂",unlock:1,patience:28,tip:0,rep:1},{id:"foodie",name:"Food critic",emoji:"🍽️",unlock:2,patience:34,tip:18,rep:2},{id:"critic",name:"Restaurant critic",emoji:"🧐",unlock:3,patience:22,tip:35,rep:3},{id:"vip",name:"VIP guest",emoji:"⭐",unlock:4,patience:30,tip:80,rep:5}];
+const customerTypes=[{id:"regular",name:"Regular",emoji:"🙂",unlock:1,patience:28,tip:0,rep:1},{id:"foodie",name:"Food critic",emoji:"🍽️",unlock:2,patience:34,tip:18,rep:2},{id:"critic",name:"Restaurant critic",emoji:"🧐",unlock:3,patience:22,tip:35,rep:3},{id:"vip",name:"VIP guest",emoji:"⭐",unlock:4,patience:30,tip:80,rep:5},{id:"family",name:"Family group",emoji:"👨‍👩‍👧",unlock:5,patience:40,tip:20,rep:2},{id:"celebrity",name:"Celebrity guest",emoji:"💎",unlock:6,patience:25,tip:120,rep:6}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
   ["table", "Dining table", "🪑", 120, "seat", 1],
@@ -22,7 +22,10 @@ const catalog = [
   ["aquarium","Aquarium","🐠",420,"decor",4],
   ["chandelier","Chandelier","✨",550,"decor",5],
   ["piano","Grand piano","🎹",850,"decor",6],
-  ["fountain","Garden fountain","⛲",1200,"decor",7]
+  ["fountain","Garden fountain","⛲",1200,"decor",7],
+  ["jukebox","Retro jukebox","🎶",1450,"decor",8],
+  ["flowerbed","Flower bed","🌷",1650,"decor",9],
+  ["fireplace","Grand fireplace","🔥",2200,"decor",10]
 ];
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
@@ -208,7 +211,7 @@ function renderContracts(){
 }
 function progressContracts(guest,dish,payment,customer){
   const increments={ [dish.id]:1, revenue:payment, service:1 };
-  if(["vip","critic","foodie"].includes(customer.id))increments.vip=1;
+  if(["vip","critic","foodie","celebrity"].includes(customer.id))increments.vip=1;
   for(const q of dailyContracts()){
     const next=Math.min(q.goal,(state.contracts.progress[q.id]||0)+(increments[q.id]||0));
     state.contracts.progress[q.id]=next;
@@ -436,7 +439,7 @@ function serveGuest(guest,index) {
   progressContracts(guest,dish,payment,customer);
   state.happy=clamp(state.happy+2+(customer.id==="vip"?2:0),0,100);
   const stars=state.happy>=80?5:state.happy>=55?4:state.happy>=30?3:2;
-  addReview(customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":customer.id==="vip"?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
+  addReview(customer.id==="critic"?"A thoughtful meal. "+dish.name+" deserves attention.":["vip","celebrity"].includes(customer.id)?"Wonderful service and a lovely "+dish.name+".": "Enjoyed the "+dish.name+". I will visit again!",stars);
   state.guests.splice(index,1);renderMenu();
   if(state.served%8===0){state.level++;state.coins+=100;const unlocked=recipes.filter(r=>r.unlock===state.level).map(r=>r.name);toast("Level up! Restaurant level "+state.level+" · +¢100"+(unlocked.length?" · Unlocked: "+unlocked.join(", "):""));renderMenu();}
   rewardGoals();
