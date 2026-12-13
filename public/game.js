@@ -109,6 +109,10 @@ function drawFloor() {
       ctx.font="30px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"?",x,y-5);
     }
   }
+  if(movingFurnitureIndex>=0&&state.things[movingFurnitureIndex]){
+    const thing=state.things[movingFurnitureIndex],[x,y]=isoPoint(thing[1],thing[2]);
+    ctx.strokeStyle="#d9785d";ctx.lineWidth=3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.ellipse(x,y,30,18,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  }
   for(const guest of state.guests){
     const [x,y]=isoPoint(guest.x,guest.y);
     ctx.fillStyle="#49372235";ctx.beginPath();ctx.ellipse(x,y+10,11,5,0,0,Math.PI*2);ctx.fill();
