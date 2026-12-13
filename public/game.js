@@ -159,15 +159,16 @@ function renderShop() {
   }));
 }
 function finishDay() {
+  let wageMessage="";
   const wages=state.staff.reduce((sum,employee)=>sum+(staffRoles.find(r=>r.id===employee.role)?.wage||0),0);
   state.coins-=wages;
-  if(state.coins<0){state.coins=0;state.happy=clamp(state.happy-10,0,100);toast("You could not fully cover staff wages. Happiness dropped.");}
-  else if(wages)toast("Daily staff wages paid: "+money(wages));
+  if(state.coins<0){state.coins=0;state.happy=clamp(state.happy-10,0,100);wageMessage=" Staff wages were short; happiness dropped.";}
+  else if(wages)wageMessage=" Staff wages paid: "+money(wages)+".";
   state.day++;
   state.dayEarned=0; state.dayServed=0; state.dayDecor=0;
   state.goalPaid=false; state.decorGoalPaid=false;
   state.happy=clamp(state.happy+5+staffCount("cleaner")*3,0,100);
-  toast("A new day begins! Your daily goals have refreshed.");
+  toast("A new day begins! Daily goals refreshed."+wageMessage);
   save();
 }
 function rewardGoals() {
@@ -205,7 +206,7 @@ document.querySelector("#rename").addEventListener("click",()=>{
   if(name?.trim()){state.name=name.trim().slice(0,26);renderStats();save();}
 });
 document.querySelector("#reset").addEventListener("click",()=>{
-  if(confirm("Reset all restaurant progress?")){state=fresh();renderShop();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
+  if(confirm("Reset all restaurant progress?")){state=fresh();renderShop();renderMenu();renderStaff();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
 addEventListener("keydown",event=>{if(event.key==="Escape"&&state.placing){state.placing=false;renderShop();drawFloor();}});
 function freeTable() {
@@ -224,7 +225,7 @@ function spawnGuest() {
   state.guests.push({
     x:-0.8,y:4.6,targetX:table[1]+0.5+offset,targetY:table[2]+0.5,
     tableX:table[1],tableY:table[2],phase:"arriving",timer:0,order:order.id,
-    patience:staffCount("waiter")?22:15,color:colors[Math.floor(Math.random()*colors.length)]
+    patience:staffCount("waiter")?38:28,color:colors[Math.floor(Math.random()*colors.length)]
   });
 }
 function moveGuest(guest,dt) {
@@ -261,8 +262,9 @@ function gameLoop(now) {
         }
         if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
       }else if(guest.phase==="preparing"){
-        guest.timer-=dt;
-        if(guest.timer<=0){guest.phase="eating";guest.timer=5+Math.random()*3;}
+        guest.timer-=dt;guest.patience-=dt*.6;
+        if(guest.patience<=0){state.happy=clamp(state.happy-8,0,100);guest.phase="leaving";guest.targetX=-1;guest.targetY=4.6;}
+        else if(guest.timer<=0){guest.phase="eating";guest.timer=5+Math.random()*3;}
       }else if(guest.phase==="eating"){
         guest.timer-=dt;
         if(guest.timer<=0){guest.phase="leaving";guest.completed=true;guest.targetX=-1;guest.targetY=4.6;}
