@@ -140,7 +140,7 @@ async function route(req,res,url) {
     if(req.method==="POST" && url.pathname==="/api/gifts"){
       if(!player)return json(res,401,{error:"Sign in to send gifts."});
       const data=await body(req,8000),receiverId=Number(data.receiverId),ingredientId=String(data.ingredientId||""),quantity=Number(data.quantity);
-      const validIngredients=new Set(["bread","meat","cheese","tomato","lettuce","flour","strawberry","pasta","garlic","basil","fish","potato","banana","mango"]);
+      const validIngredients=new Set(["bread","meat","cheese","tomato","lettuce","flour","strawberry","pasta","garlic","basil","fish","potato","banana","mango","coffee","milk"]);
       if(!Number.isSafeInteger(receiverId)||receiverId<1||receiverId===Number(player.id))return json(res,400,{error:"Choose a valid friend."});
       if(!validIngredients.has(ingredientId))return json(res,400,{error:"That ingredient cannot be gifted."});
       if(!Number.isInteger(quantity)||quantity<1||quantity>5)return json(res,400,{error:"Gift quantity must be between 1 and 5."});
