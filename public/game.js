@@ -600,12 +600,7 @@ async function refreshLeaderboard(){
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 (async()=>{
-  try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();document.querySelector("#friend-visit")?.addEventListener("click",async event=>{
- const button=event.target.closest("#guestbook-post");if(!button)return;
- const owner=Number(button.dataset.owner),input=document.querySelector("#guestbook-message"),message=input?.value.trim();if(!message)return;
- try{const result=await api("/api/guestbook/"+owner,{method:"POST",body:JSON.stringify({message})});accountMessage(result.message);input.value="";const data=await api("/api/guestbook/"+owner);document.querySelector("#guestbook-entries").innerHTML=renderGuestbookEntries(data.entries);}
- catch(error){accountMessage(error.message);}
-});
+  try{const data=await api("/api/me");cloudPlayer=data.player;showAccount();
 if(cloudPlayer){refreshFriends();refreshGifts();}if(cloudPlayer){const remote=await api("/api/save");if(remote.save){const local=JSON.parse(localStorage.getItem("rc-save")||"null");if(!local||!local.things||confirm("A cloud save is available. Load it into this browser?"))await loadCloudSave();}}}
   catch(error){accountMessage("Cloud connection unavailable: "+error.message);}
   refreshLeaderboard();
