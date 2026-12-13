@@ -215,6 +215,9 @@ try {
   const mobile=await page.evaluate(()=>({width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,floorWidth:document.querySelector("#floor").getBoundingClientRect().width}));
   assert.ok(mobile.scrollWidth<=mobile.width+1,"mobile layout should not scroll horizontally: "+JSON.stringify(mobile));
   assert.ok(mobile.floorWidth<=mobile.width+1,"restaurant floor should fit the mobile viewport: "+JSON.stringify(mobile));
+  await page.setViewportSize({width:768,height:1024});
+  const tablet=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  assert.ok(tablet.scrollWidth<=tablet.width+1,"tablet layout should not scroll horizontally: "+JSON.stringify(tablet));
 
   const visitorContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
   const visitorPage=await visitorContext.newPage();
