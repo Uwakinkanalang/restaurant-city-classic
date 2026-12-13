@@ -298,23 +298,49 @@ function freeTable() {
   return tables.find(table=>availableSeat(table));
 }
 const colors=["#d98d70","#71918a","#8c82a9","#d1a24f","#8d9c72"];
+function findGuestPath(targetX,targetY){
+  const start=[0,4],goal=[targetX,targetY],queue=[start],came=new Map(),key=(x,y)=>x+","+y;
+  came.set(key(start[0],start[1]),null);
+  const blocked=(x,y)=>state.things.some(t=>t[1]===x&&t[2]===y)&&!(x===goal[0]&&y===goal[1]);
+  let found=false;
+  for(let i=0;i<queue.length;i++){
+    const [x,y]=queue[i];if(x===goal[0]&&y===goal[1]){found=true;break;}
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy,k=key(nx,ny);
+      if(nx<0||nx>=COLS||ny<0||ny>=ROWS||came.has(k)||blocked(nx,ny))continue;
+      came.set(k,[x,y]);queue.push([nx,ny]);
+    }
+  }
+  if(!found)return null;
+  const path=[];let current=goal;
+  while(current){path.push([current[0]+.5,current[1]+.5]);current=came.get(key(current[0],current[1]));}
+  return path.reverse();
+}
 function spawnGuest() {
   const kitchen=state.things.some(t=>item(t[0])?.[4]==="kitchen");
   const table=freeTable();
   if(!kitchen||!table||state.guests.length>=8) return;
   const seat=availableSeat(table);if(!seat)return;
+  const path=findGuestPath(seat[0],seat[1]);if(!path)return;
   const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
   if(!choices.length)return;
   const order=choices[Math.floor(Math.random()*choices.length)]||recipes[0];
   state.guests.push({
     x:-0.8,y:4.6,targetX:seat[0]+0.5,targetY:seat[1]+0.5,
-    tableX:table[1],tableY:table[2],seatX:seat[0],seatY:seat[1],phase:"arriving",timer:0,order:order.id,
+    tableX:table[1],tableY:table[2],seatX:seat[0],seatY:seat[1],path,pathIndex:0,phase:"arriving",timer:0,order:order.id,
     patience:staffCount("waiter")?38:28,color:colors[Math.floor(Math.random()*colors.length)]
   });
 }
 function moveGuest(guest,dt) {
-  const dx=guest.targetX-guest.x,dy=guest.targetY-guest.y;
-  const distance=Math.hypot(dx,dy),step=2.1*dt;
+  const step=2.1*dt;
+  if(guest.phase==="arriving"&&Array.isArray(guest.path)){
+    const waypoint=guest.path[guest.pathIndex];
+    if(!waypoint)return true;
+    const dx=waypoint[0]-guest.x,dy=waypoint[1]-guest.y,distance=Math.hypot(dx,dy);
+    if(distance<=step){guest.x=waypoint[0];guest.y=waypoint[1];guest.pathIndex++;return guest.pathIndex>=guest.path.length?true:false;}
+    guest.x+=dx/distance*step;guest.y+=dy/distance*step;return false;
+  }
+  const dx=guest.targetX-guest.x,dy=guest.targetY-guest.y,distance=Math.hypot(dx,dy);
   if(distance<=step){guest.x=guest.targetX;guest.y=guest.targetY;return true;}
   guest.x+=dx/distance*step;guest.y+=dy/distance*step;return false;
 }
