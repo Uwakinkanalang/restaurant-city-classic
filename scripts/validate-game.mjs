@@ -41,4 +41,14 @@ if (!html.includes('src="/game.js"') || !html.includes('href="/style.css"')) {
 if (!game.includes("escapeHtml(r.text||")) {
   throw new Error("Customer review text must be escaped before rendering.");
 }
-console.log("Game validation passed: HTML hooks, recipes, stations, ingredients and review output safety.");
+const server = await readFile("server.js", "utf8");
+if (!server.includes('await client.query("BEGIN");') || !server.includes('await client.query("COMMIT");') || !server.includes('await client.query("ROLLBACK");')) {
+  throw new Error("Account creation must keep the player and starter save in one transaction.");
+}
+if (!server.includes('"content-security-policy"') || !server.includes('"cross-origin-opener-policy"')) {
+  throw new Error("HTTP security headers are missing.");
+}
+if (!server.includes("occupied.add(thing[1]+\",\"+thing[2])")) {
+  throw new Error("Cloud saves must reject duplicate furniture tiles.");
+}
+console.log("Game validation passed: HTML hooks, recipes, stations, ingredients, safe review output, atomic registration and cloud-save validation.");
