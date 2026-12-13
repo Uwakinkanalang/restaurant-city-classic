@@ -16,3 +16,5 @@
 .day-meter{height:6px;margin:9px 2px 0;background:#e8dece;border-radius:8px;overflow:hidden}.day-meter span{display:block;height:100%;width:0;background:var(--coral);border-radius:8px;transition:width .2s linear}#open-status{white-space:nowrap}
 
 @media(max-width:560px){.bar{flex-wrap:wrap;gap:7px}.bar>b{width:100%}.bar button{padding:7px 8px;font-size:10px}}
+
+.guide-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}.guide-strip>div{background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:10px}.guide-strip b,.guide-strip span{display:block}.guide-strip b{font-size:9px;letter-spacing:.7px;color:#a66f55}.guide-strip span{font-size:10px;line-height:1.4;color:var(--muted);margin-top:5px}@media(max-width:560px){.guide-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
