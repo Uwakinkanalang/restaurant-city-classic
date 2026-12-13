@@ -5,7 +5,8 @@
   "description": "An original browser-based restaurant management game.",
   "type": "module",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "migrate": "node scripts/migrate.js"
   },
   "engines": {
     "node": ">=20"
