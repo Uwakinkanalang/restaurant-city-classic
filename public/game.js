@@ -659,7 +659,7 @@ async function accountAction(mode){
         accountMessage("Cloud restaurant kept unchanged. Your browser save remains local until you choose what to sync.");
       }
     }else await cloudSave();
-    refreshLeaderboard();refreshFriends();refreshGifts();
+    refreshLeaderboard();refreshFriends();refreshGifts();refreshRecentVisits();
   }catch(error){accountMessage(error.message);}
 }
 document.querySelector("#account-login")?.addEventListener("click",()=>accountAction("login"));
@@ -752,6 +752,12 @@ document.querySelector("#friends")?.addEventListener("click",async event=>{
 if(cloudPlayer)refreshFriends();
 setInterval(()=>{if(cloudPlayer)refreshFriends();},30000);
 
+async function refreshRecentVisits(){
+ const target=document.querySelector("#recent-visits");if(!target)return;
+ if(!cloudPlayer){target.innerHTML="";return;}
+ try{const data=await api("/api/visits");target.innerHTML='<b>Recent visitors</b>'+(data.visits.length?data.visits.map(visit=>'<div class="recent-visit"><span>'+escapeHtml(visit.username)+'</span><small>'+new Date(visit.visited_at).toLocaleString()+'</small></div>').join(""):'<p class="muted">No visitors yet. Invite a friend to explore your restaurant.</p>');}
+ catch(error){target.textContent=error.message;}
+}
 async function refreshGifts(){
  const target=document.querySelector("#gift-inbox");if(!target)return;
  if(!cloudPlayer){target.innerHTML="";return;}
