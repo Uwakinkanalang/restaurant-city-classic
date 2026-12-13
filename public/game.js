@@ -6,16 +6,20 @@ const ingredients = [{id:"bread",name:"Bread",emoji:"🍞",price:45},{id:"meat",
 const recipes = [{id:"burger",name:"Classic Burger",emoji:"🍔",price:95,prep:6,cost:22,unlock:1,needs:{bread:1,meat:1,lettuce:1,tomato:1}},{id:"pizza",name:"Cheese Pizza",emoji:"🍕",price:125,prep:9,cost:34,unlock:2,needs:{flour:2,cheese:2,tomato:1}},{id:"salad",name:"Garden Salad",emoji:"🥗",price:75,prep:4,cost:16,unlock:1,needs:{lettuce:2,tomato:1}},{id:"cake",name:"Strawberry Cake",emoji:"🍰",price:110,prep:7,cost:27,unlock:3,needs:{flour:2,strawberry:2}}];
 const staffRoles = [{id:"cook",name:"Cook",emoji:"👩‍🍳",hire:350,wage:45},{id:"waiter",name:"Waiter",emoji:"🧑‍🍽️",hire:250,wage:30},{id:"cleaner",name:"Cleaner",emoji:"🧹",hire:200,wage:25}];
 const catalog = [
-  ["table", "Dining table", "🪑", 120, "seat"],
-  ["chair", "Chair", "🪑", 45, "decor"],
-  ["stove", "Cooktop", "🍳", 260, "kitchen"],
-  ["counter", "Counter", "🧾", 180, "kitchen"],
-  ["plant", "Potted plant", "🪴", 80, "decor"],
-  ["lamp", "Floor lamp", "💡", 95, "decor"],
-  ["sofa", "Cozy sofa", "🛋️", 210, "seat"],
-  ["rug", "Warm rug", "🟫", 70, "decor"],
-  ["cake", "Dessert stand", "🍰", 240, "kitchen"],
-  ["bin", "Waste bin", "🗑️", 35, "decor"]
+  ["table", "Dining table", "🪑", 120, "seat", 1],
+  ["chair", "Chair", "🪑", 45, "decor", 1],
+  ["stove", "Cooktop", "🍳", 260, "kitchen", 1],
+  ["counter", "Counter", "🧾", 180, "kitchen", 1],
+  ["plant", "Potted plant", "🪴", 80, "decor", 1],
+  ["lamp", "Floor lamp", "💡", 95, "decor", 1],
+  ["sofa", "Cozy sofa", "🛋️", 210, "seat", 2],
+  ["rug", "Warm rug", "🟫", 70, "decor", 1],
+  ["cake", "Dessert stand", "🍰", 240, "kitchen", 3],
+  ["bin", "Waste bin", "🗑️", 35, "decor", 1],
+  ["aquarium","Aquarium","🐠",420,"decor",4],
+  ["chandelier","Chandelier","✨",550,"decor",5],
+  ["piano","Grand piano","🎹",850,"decor",6],
+  ["fountain","Garden fountain","⛲",1200,"decor",7]
 ];
 const fresh = () => ({
   coins: 1250, rep: 12, level: 1, day: 1, served: 0, earned: 0,
@@ -172,10 +176,12 @@ function renderStats() {
   renderGoals();renderAchievements();
 }
 function renderShop() {
-  document.querySelector("#shop").innerHTML = catalog.map(def =>
-    '<button class="item '+(state.selected===def[0]?"active":"")+'" data-id="'+def[0]+'"><span>'+def[2]+'</span><b>'+def[1]+'</b><small>'+money(def[3])+'</small></button>'
-  ).join("");
+  document.querySelector("#shop").innerHTML = catalog.map(def => {
+    const locked=state.level<(def[5]||1);
+    return '<button class="item '+(state.selected===def[0]?"active ":"")+(locked?"locked":"")+'" data-id="'+def[0]+'" '+(locked?"disabled":"")+'><span>'+(locked?"🔒":def[2])+'</span><b>'+def[1]+'</b><small>'+(locked?"Level "+def[5]:money(def[3]))+'</small></button>';
+  }).join("");
   document.querySelectorAll(".item").forEach(button => button.addEventListener("click",()=>{
+    const chosen=item(button.dataset.id);if(!chosen||state.level<(chosen[5]||1)){toast("Unlock this item by reaching level "+(chosen?.[5]||1)+".");return;}
     state.selected=button.dataset.id; state.placing=true; renderShop(); drawFloor();
     toast("Selected "+item(state.selected)[1]+". Choose an empty floor tile.");
   }));
@@ -205,7 +211,7 @@ function place(col,row) {
   if(col<0||col>=COLS||row<0||row>=ROWS) return;
   if(state.things.some(t=>t[1]===col&&t[2]===row)){toast("That tile is occupied.");return;}
   const def=item(state.selected);
-  if(!def) return;
+  if(!def||state.level<(def[5]||1)) return;
   if(state.coins<def[3]){toast("Not enough coins for that item.");return;}
   state.coins-=def[3]; state.things.push([def[0],col,row]); state.placing=false;
   if(def[4]==="decor"||def[0]==="chair"||def[0]==="rug") state.dayDecor++;
