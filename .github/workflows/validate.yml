@@ -16,3 +16,4 @@ jobs:
         run: |
           node --check public/game.js
           node --check server.js
+          node scripts/validate-game.mjs
