@@ -46,7 +46,7 @@ Open http://localhost:8080. The app can still be played without a database using
 
 ## Validation
 
-GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection, then starts an isolated PostgreSQL service to exercise registration, cloud-save conflicts, friend requests, guestbooks, restaurant visits, one-time gift claims and the leaderboard. A Playwright browser run also checks pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cloud sync and a 390px mobile viewport overflow check.
+GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection, then starts an isolated PostgreSQL service to exercise registration, cloud-save conflicts, friend requests, guestbooks, restaurant visits, one-time gift claims and the leaderboard. A Playwright browser run also checks pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cloud sync, a 390px mobile viewport overflow check, friend requests and walking around a friend's restaurant with keyboard/touch controls.
 
 Run the local smoke tests with:
 
@@ -56,4 +56,4 @@ npm test
 
 ## Still in development
 
-This is an actively developed original game and is not feature-complete or at parity with the original Restaurant City. Automated PostgreSQL and Playwright gameplay checks are in place; remaining work includes a richer playable friend-visit scene, expanded gifting/trading, live multiplayer interactions, more quests and events, more original character/furniture animations, accessibility/mobile polish, manual cross-device QA and gameplay balancing.
+This is an actively developed original game and is not feature-complete or at parity with the original Restaurant City. Automated PostgreSQL and Playwright gameplay checks are in place; remaining work includes friend-visit polish, expanded gifting/trading, live multiplayer interactions, more quests and events, more original character/furniture animations, accessibility/mobile polish, manual cross-device QA and gameplay balancing.
