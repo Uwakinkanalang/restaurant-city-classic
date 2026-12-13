@@ -115,6 +115,11 @@ try {
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rc-save")));
   assert.ok(saved.served > 0, "a customer should complete an order and pay");
   assert.ok(await page.locator("#reviews .review").count() > 0, "serving guests should generate customer feedback");
+  await page.evaluate(()=>{state.level=5;state.coins=5000;save();renderStats();renderExpansion();});
+  await page.locator("#expand-restaurant").click();
+  const expansion=await page.evaluate(()=>({expanded:state.expanded,cols:COLS,rows:ROWS,coins:state.coins}));
+  assert.deepEqual(expansion,{expanded:true,cols:16,rows:10,coins:2000},"level-five expansion should unlock the larger floor and deduct its cost");
+
   const suffix=Date.now().toString(36);
   const email="browser-"+suffix+"@example.test",username="Browser"+suffix,password="Browser-Test-Password-2026";
   await page.locator("#account-email").fill(email);
@@ -129,6 +134,7 @@ try {
   assert.equal(cloud.save.served,saved.served,"account registration should upload local gameplay progress");
   assert.ok(cloud.save.things.some(thing=>thing[0]==="plant"),"cloud save should include placed furniture");
   assert.ok(cloud.save.staff.some(employee=>employee.role==="cook"),"cloud save should include hired staff");
+  assert.equal(cloud.save.expanded,true,"cloud save should preserve the expanded restaurant floor");
 
   await page.locator("#account-logout").click();
   await page.locator("#account-form").waitFor({state:"visible"});
@@ -140,7 +146,7 @@ try {
 
   assert.deepEqual(pageErrors, [], "the browser should not report uncaught JavaScript errors");
 
-  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, guest arrival, order completion, customer reviews, account registration, cloud sync and sign-in.");
+  console.log("Browser tests passed: game startup, pause/resume, menu pricing, pantry purchases, furniture placement, staff hiring, furniture moving/selling, restaurant expansion, guest arrival, order completion, customer reviews, account registration, cloud sync and sign-in.");
 } catch (error) {
   console.error(error);
   console.error(output);
