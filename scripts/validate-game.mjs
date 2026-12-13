@@ -47,6 +47,12 @@ if (game.includes("Array.isArray(state.things)?state.things: fresh().things")) {
 if (!game.includes("state.guests.some(g=>g.seatX===x&&g.seatY===y)")) {
   throw new Error("A chair or sofa seat must never be reserved by two guests.");
 }
+const questStart=game.indexOf("const questList=[");
+const questEnd=game.indexOf("];",questStart);
+const questIds=[...game.slice(questStart,questEnd).matchAll(/\\{id:"([^"]+)"/g)].map(match=>match[1]);
+if(questIds.length<10||new Set(questIds).size!==questIds.length) {
+  throw new Error("The long-term quest list must contain at least ten unique quests.");
+}
 if (!game.includes("const boundedSaveNumber=") || !game.includes("state.inventory=Object.fromEntries")) {
   throw new Error("Restored local save values must be normalized before gameplay.");
 }
