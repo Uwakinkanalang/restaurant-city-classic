@@ -50,6 +50,10 @@ if (!game.includes("state.guests.some(g=>g.seatX===x&&g.seatY===y)")) {
 if (!game.includes("const boundedSaveNumber=") || !game.includes("state.inventory=Object.fromEntries")) {
   throw new Error("Restored local save values must be normalized before gameplay.");
 }
+const stateDeclaration=game.indexOf("let state;");
+if(stateDeclaration<0||game.slice(0,stateDeclaration).includes("state.")) {
+  throw new Error("Game state must be initialized before any save sanitization runs.");
+}
 const server = await readFile("server.js", "utf8");
 if (!server.includes('await client.query("BEGIN");') || !server.includes('await client.query("COMMIT");') || !server.includes('await client.query("ROLLBACK");')) {
   throw new Error("Account creation must keep the player and starter save in one transaction.");
