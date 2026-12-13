@@ -261,6 +261,24 @@ document.querySelector("#rename").addEventListener("click",()=>{
   const name=prompt("Restaurant name",state.name);
   if(name?.trim()){state.name=name.trim().slice(0,26);renderStats();save();}
 });
+document.querySelector("#export-save")?.addEventListener("click",()=>{
+  const payload=JSON.stringify({...state,guests:[]},null,2);
+  const url=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
+  const link=document.createElement("a");link.href=url;link.download="restaurant-city-save.json";link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);toast("Restaurant backup downloaded.");
+});
+document.querySelector("#import-save-button")?.addEventListener("click",()=>document.querySelector("#import-save")?.click());
+document.querySelector("#import-save")?.addEventListener("change",async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  try{
+    const imported=JSON.parse(await file.text());
+    if(!imported||!Array.isArray(imported.things)||!Number.isFinite(Number(imported.coins)))throw new Error("This file is not a valid restaurant backup.");
+    state={...fresh(),...imported,inventory:{...fresh().inventory,...(imported.inventory||{})},staff:Array.isArray(imported.staff)?imported.staff:[],menu:Array.isArray(imported.menu)&&imported.menu.length?imported.menu:["burger"],achievements:Array.isArray(imported.achievements)?imported.achievements:[],guests:[],paused:false,placing:false};
+    if(state.expanded){COLS=16;ROWS=10;ISO_W=60;ISO_H=30;}else{COLS=12;ROWS=8;ISO_W=72;ISO_H=36;}
+    updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Restaurant backup restored.");
+  }catch(error){toast(error.message||"Could not restore that backup.");}
+  event.target.value="";
+});
 document.querySelector("#reset").addEventListener("click",()=>{
   if(confirm("Reset all restaurant progress?")){state=fresh();COLS=12;ROWS=8;ISO_W=72;ISO_H=36;updateFloorGeometry();renderShop();renderMenu();renderStaff();renderPantry();renderStats();drawFloor();save();toast("Your restaurant is ready for a fresh start.");}
 });
