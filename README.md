@@ -37,8 +37,21 @@ Open http://localhost:8080. The app can still be played without a database using
 - Node.js HTTP server with PostgreSQL via `pg`.
 - Repeatable, idempotent SQL migration in `migrations/001_init.sql` (`npm run migrate`).
 - `rc_players`, `rc_sessions`, `rc_saves`, `rc_friendships`, `rc_restaurant_visits`, `rc_guestbook_entries`, and `rc_gifts` tables.
-- HttpOnly session cookies, 30-day sessions, scrypt password hashes, parameterized SQL, request-size checks and basic per-IP API throttling.
+- HttpOnly session cookies, 30-day sessions, salted scrypt password hashes, atomic account creation, parameterized SQL and request-size checks.
+- Dedicated sign-in/registration throttling plus general API throttling, a bounded rate-limit cache, and a strict Content Security Policy with security headers.
+- Cloud saves validate furniture placement, duplicate tiles, staff, inventory and customer reviews; version checks protect against overwriting another device's progress.
+- Local save recovery sanitizes malformed values, and customer seats are reserved globally so two guests cannot use the same chair or sofa spot.
 - Railway deploys the Dockerfile and reads the Neon connection from the `DATABASE_URL` environment variable.
+
+## Validation
+
+GitHub Actions checks JavaScript syntax, verifies HTML/game references and game data tables, and runs HTTP smoke tests for health, account fallback, static assets, security headers, 404 handling and path-traversal protection.
+
+Run the local smoke tests with:
+
+```sh
+npm test
+```
 
 ## Still in development
 
