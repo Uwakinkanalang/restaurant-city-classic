@@ -132,8 +132,10 @@ try {
   await page.locator('#quests [data-quest="grand-opening"]').click();
   const questReward=await page.evaluate(()=>({claimed:state.questsClaimed.includes("grand-opening"),coins:state.coins,rep:state.rep}));
   assert.deepEqual(questReward,{claimed:true,coins:3500,rep:reputationBeforeQuest+5},"completing the expansion quest should award coins and five reputation");
-  await page.evaluate(()=>{state.level=10;renderMenu();});
+  await page.evaluate(()=>{state.level=9;renderMenu();});
   assert.ok(await page.locator('#menu [data-recipe="herbchicken"]').evaluate(node=>!node.classList.contains("locked")),"level nine should unlock herb-roasted chicken");
+  assert.ok(await page.locator('#menu [data-recipe="tropicalbowl"]').evaluate(node=>node.classList.contains("locked")),"the tropical fruit bowl should remain locked before level ten");
+  await page.evaluate(()=>{state.level=10;renderMenu();});
   assert.ok(await page.locator('#menu [data-recipe="tropicalbowl"]').evaluate(node=>!node.classList.contains("locked")),"level ten should unlock the tropical fruit bowl");
   await page.locator('#menu [data-price-up="herbchicken"]').click();
   const lateGamePrice=await page.evaluate(()=>state.prices.herbchicken);
