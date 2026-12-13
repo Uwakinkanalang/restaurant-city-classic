@@ -38,4 +38,7 @@ for (const match of recipeSource.matchAll(/needs:\{([^}]+)\}/g)) {
 if (!html.includes('src="/game.js"') || !html.includes('href="/style.css"')) {
   throw new Error("HTML must load the game script and stylesheet.");
 }
-console.log("Game validation passed: HTML hooks, recipes, stations and ingredients.");
+if (!game.includes("escapeHtml(r.text||")) {
+  throw new Error("Customer review text must be escaped before rendering.");
+}
+console.log("Game validation passed: HTML hooks, recipes, stations, ingredients and review output safety.");
