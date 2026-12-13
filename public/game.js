@@ -48,39 +48,57 @@ function save() {
   const snapshot = { ...state, guests: [] };
   localStorage.setItem("rc-save", JSON.stringify(snapshot));
 }
+const ISO_W=72, ISO_H=36, ISO_CX=450, ISO_TOP=92;
+function isoPoint(col,row){
+  return [ISO_CX+(col-row)*ISO_W/2,ISO_TOP+(col+row)*ISO_H/2];
+}
+function diamond(x,y,fill,stroke="#d0c2aa"){
+  ctx.beginPath();ctx.moveTo(x,y-ISO_H/2);ctx.lineTo(x+ISO_W/2,y);ctx.lineTo(x,y+ISO_H/2);ctx.lineTo(x-ISO_W/2,y);ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
+}
 function drawFloor() {
   ctx.clearRect(0,0,WIDTH,HEIGHT);
-  ctx.fillStyle = "#e9dfca"; ctx.fillRect(0,0,WIDTH,HEIGHT);
-  ctx.fillStyle = "#f4ead8"; ctx.fillRect(0,0,WIDTH,36);
-  for (let row=0; row<ROWS; row++) for (let col=0; col<COLS; col++) {
-    ctx.fillStyle = (col+row)%2 ? "#e5d8c0" : "#eadfc9";
-    ctx.fillRect(OX+col*TILE, OY+row*TILE, TILE, TILE);
-    ctx.strokeStyle = "#d8cbb4"; ctx.strokeRect(OX+col*TILE, OY+row*TILE, TILE, TILE);
+  const bg=ctx.createLinearGradient(0,0,0,HEIGHT);bg.addColorStop(0,"#f3eadb");bg.addColorStop(1,"#d9c9ae");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,WIDTH,HEIGHT);
+  ctx.fillStyle="#f8f0e3";ctx.fillRect(0,0,WIDTH,54);
+  ctx.fillStyle="#8d7259";ctx.font="800 12px sans-serif";ctx.textAlign="left";ctx.fillText("YOUR RESTAURANT",28,31);
+  // Isometric floor tiles.
+  for(let sum=0;sum<COLS+ROWS-1;sum++)for(let col=0;col<COLS;col++){
+    const row=sum-col;if(row<0||row>=ROWS)continue;
+    const [x,y]=isoPoint(col,row);
+    diamond(x,y,(col+row)%2?"#e8dcc7":"#eee3d0");
   }
-  ctx.fillStyle = "#b8d6d7"; ctx.fillRect(100,7,112,29); ctx.fillRect(260,7,112,29);
-  ctx.fillStyle = "#527477"; ctx.font = "700 11px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("ENTRANCE",156,26); ctx.fillText("SERVICE",316,26);
-  for (const [id,col,row] of state.things) {
-    const [px,py] = center(col,row), def = item(id);
-    ctx.fillStyle = "#67513c28"; ctx.beginPath(); ctx.ellipse(px,py+18,24,8,0,0,Math.PI*2); ctx.fill();
-    ctx.font = "34px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(def?.[2] || "?",px,py);
+  // Back wall and windows.
+  ctx.fillStyle="#d6c3a5";ctx.beginPath();ctx.moveTo(ISO_CX-COLS*ISO_W/2,ISO_TOP);ctx.lineTo(ISO_CX,ISO_TOP-ROWS*ISO_H/2);ctx.lineTo(ISO_CX+ROWS*ISO_W/2,ISO_TOP);ctx.lineTo(ISO_CX+ROWS*ISO_W/2,ISO_TOP+8);ctx.lineTo(ISO_CX,ISO_TOP-ROWS*ISO_H/2+8);ctx.lineTo(ISO_CX-COLS*ISO_W/2,ISO_TOP+8);ctx.closePath();ctx.fill();
+  for(const [id,col,row] of state.things.slice().sort((a,b)=>(a[1]+a[2])-(b[1]+b[2]))){
+    const [x,y]=isoPoint(col,row),def=item(id);
+    ctx.fillStyle="#49372235";ctx.beginPath();ctx.ellipse(x,y+10,23,9,0,0,Math.PI*2);ctx.fill();
+    // Small stylized furniture silhouettes under the original emoji-free scene props.
+    if(id==="table"||id==="sofa"){
+      ctx.fillStyle=id==="table"?"#a66e48":"#829b91";ctx.beginPath();ctx.roundRect(x-21,y-12,42,22,7);ctx.fill();
+      ctx.fillStyle=id==="table"?"#d7ad7b":"#b5c6b8";ctx.beginPath();ctx.roundRect(x-18,y-17,36,17,6);ctx.fill();
+    }else if(id==="counter"||id==="stove"||id==="cake"){
+      ctx.fillStyle=id==="stove"?"#64757a":id==="cake"?"#c58d76":"#9b7659";ctx.beginPath();ctx.roundRect(x-20,y-18,40,26,5);ctx.fill();
+      ctx.fillStyle="#f5e5cf";ctx.fillRect(x-15,y-15,30,5);
+    }else if(id==="plant"){
+      ctx.fillStyle="#a66e48";ctx.fillRect(x-9,y-5,18,14);ctx.fillStyle="#5c8b68";ctx.beginPath();ctx.arc(x,y-15,14,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x-9,y-10,9,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.font="30px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(def?.[2]||"?",x,y-5);
+    }
   }
-  for (const guest of state.guests) {
-    const [px,py] = [OX+guest.x*TILE+TILE/2, OY+guest.y*TILE+TILE/2];
-    ctx.fillStyle = "#67513c30"; ctx.beginPath(); ctx.ellipse(px,py+13,12,5,0,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = guest.color; ctx.beginPath(); ctx.arc(px,py,12,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#f0c9a5"; ctx.beginPath(); ctx.arc(px,py-15,9,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#3b3028"; ctx.beginPath(); ctx.arc(px-3,py-16,1.2,0,Math.PI*2); ctx.arc(px+3,py-16,1.2,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.font = "12px sans-serif";
-    ctx.fillText(guest.phase==="waiting"?"…":guest.phase==="eating"?"♥":"·",px,py-31);
+  for(const guest of state.guests){
+    const [x,y]=isoPoint(guest.x,guest.y);
+    ctx.fillStyle="#49372235";ctx.beginPath();ctx.ellipse(x,y+10,11,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=guest.color;ctx.beginPath();ctx.ellipse(x,y,10,14,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#f0c9a5";ctx.beginPath();ctx.arc(x,y-13,8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#45352d";ctx.beginPath();ctx.arc(x-2.5,y-14,1,0,Math.PI*2);ctx.arc(x+2.5,y-14,1,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.fillText(guest.phase==="waiting"?"…":guest.phase==="eating"?"♥":"·",x,y-29);
   }
-  if (state.placing) {
-    ctx.strokeStyle = "#d9785d"; ctx.lineWidth = 2;
-    for (let col=0;col<COLS;col++) for(let row=0;row<ROWS;row++) ctx.strokeRect(OX+col*TILE+2,OY+row*TILE+2,TILE-4,TILE-4);
-    ctx.lineWidth = 1;
+  if(state.placing){
+    for(let col=0;col<COLS;col++)for(let row=0;row<ROWS;row++){const [x,y]=isoPoint(col,row);diamond(x,y,"#d9785d18","#d9785d");}
   }
 }
+
 let lastGoalKey = "";
 function renderGoals() {
   const panel = [...document.querySelectorAll("aside .panel")].find(el => el.textContent.includes("Daily goals"));
@@ -147,8 +165,10 @@ function place(col,row) {
 canvas.addEventListener("click",event=>{
   if(!state.placing) return;
   const rect=canvas.getBoundingClientRect();
-  const col=Math.floor(((event.clientX-rect.left)*WIDTH/rect.width-OX)/TILE);
-  const row=Math.floor(((event.clientY-rect.top)*HEIGHT/rect.height-OY)/TILE);
+  const sx=(event.clientX-rect.left)*WIDTH/rect.width;
+  const sy=(event.clientY-rect.top)*HEIGHT/rect.height;
+  const dx=(sx-ISO_CX)/(ISO_W/2),dy=(sy-ISO_TOP)/(ISO_H/2);
+  const col=Math.floor((dx+dy)/2),row=Math.floor((dy-dx)/2);
   place(col,row);
 });
 document.querySelector("#pause").addEventListener("click",()=>{
