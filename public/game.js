@@ -170,7 +170,11 @@ const questList=[
  {id:"city-known",title:"Word Around Town",description:"Reach 100 reputation.",goal:100,reward:700,progress:()=>state.rep},
  {id:"menu-master",title:"Something for Everyone",description:"Reach restaurant level 4.",goal:4,reward:800,progress:()=>state.level},
  {id:"grand-opening",title:"Room to Grow",description:"Expand your restaurant.",goal:1,reward:1500,progress:()=>state.expanded?1:0},
- {id:"local-legend",title:"A Local Legend",description:"Serve 50 guests.",goal:50,reward:1800,progress:()=>state.served}
+ {id:"local-legend",title:"A Local Legend",description:"Serve 50 guests.",goal:50,reward:1800,progress:()=>state.served},
+ {id:"team-builder",title:"A Full Team",description:"Hire a cook, waiter and cleaner.",goal:3,reward:1200,progress:()=>new Set(state.staff.map(employee=>employee.role)).size},
+ {id:"menu-explorer",title:"Menu Explorer",description:"Offer five different dishes.",goal:5,reward:1100,progress:()=>state.menu.length},
+ {id:"city-sensation",title:"A City Sensation",description:"Serve 100 guests.",goal:100,reward:3500,progress:()=>state.served},
+ {id:"decor-district",title:"The Decor District",description:"Own 20 decorative items.",goal:20,reward:1700,progress:()=>state.things.filter(thing=>item(thing[0])?.[4]==="decor").length}
 ];
 let lastQuestKey="";
 function renderQuests(){
