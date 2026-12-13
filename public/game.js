@@ -256,7 +256,7 @@ function renderAchievements(){
 }
 function renderStats() {
   const values = {
-    coins:state.coins.toLocaleString(), rep:state.rep, level:state.level,
+    coins:state.coins.toLocaleString(), rep:state.rep, level:state.level, rating:(Math.min(5,Math.max(1,state.happy/25+Math.min(1,state.rep/100)))).toFixed(1)+" ★",
     served:state.served, waiting:state.guests.filter(g=>g.phase==="waiting").length,
     earned:money(state.dayEarned), happy:state.happy+"%", name:state.name,
     day:"DAY "+state.day, guests:state.guests.length?state.guests.length+" guests in your restaurant":"Waiting for your first guests",
@@ -424,7 +424,8 @@ function findGuestPath(targetX,targetY){
 function spawnGuest() {
   const kitchen=state.things.some(t=>item(t[0])?.[4]==="kitchen");
   const table=freeTable();
-  if(!kitchen||!table||state.guests.length>=8) return;
+  const guestLimit=Math.min(14,8+Math.floor(state.level/3));
+  if(!kitchen||!table||state.guests.length>=guestLimit) return;
   const seat=availableSeat(table);if(!seat)return;
   const path=findGuestPath(seat[0],seat[1]);if(!path)return;
   const choices=recipes.filter(r=>state.menu.includes(r.id)&&state.level>=r.unlock&&canCook(r));
@@ -471,7 +472,8 @@ function gameLoop(now) {
   const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
   if(!state.paused){
     state.clock+=dt;spawnClock+=dt;saveClock+=dt;
-    if(spawnClock>=6){spawnClock=0;spawnGuest();}
+    const spawnInterval=Math.max(3.8,6.5-state.rep/100-state.level*.08);
+    if(spawnClock>=spawnInterval){spawnClock=0;spawnGuest();}
     for(let i=state.guests.length-1;i>=0;i--){
       const guest=state.guests[i];
       if(guest.phase==="arriving"){
